@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Ipoteka Kredit Kalkulyatori</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+  body { background: #f4f6fa; margin: 0; padding: 20px; color: #1f2937; }
+  h1 { text-align: center; color: #1e3a8a; }
+  .container { max-width: 1200px; margin: auto; display: grid; gap: 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .card h2 { margin-top: 0; color: #1e3a8a; font-size: 18px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 13px; margin-bottom: 4px; color: #374151; font-weight: 600; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+  input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-success { background: #059669; color: #fff; }
+  .btn-success:hover { background: #047857; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: right; }
+  th { background: #f3f4f6; text-align: center; font-weight: 700; }
+  td:first-child, th:first-child { text-align: left; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .stat { background: #eff6ff; border-radius: 10px; padding: 12px; }
+  .stat .label { font-size: 12px; color: #6b7280; }
+  .stat .value { font-size: 18px; font-weight: 700; color: #1e3a8a; margin-top: 4px; }
+  .stat.warn { background: #fef2f2; } .stat.warn .value { color: #b91c1c; }
+  .stat.ok { background: #ecfdf5; } .stat.ok .value { color: #047857; }
+  .row-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .scroll { max-height: 420px; overflow-y: auto; border-radius: 8px; }
+  .muted { color: #6b7280; font-size: 12px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .tag-blue { background: #dbeafe; color: #1d4ed8; }
+  .tag-red { background: #fee2e2; color: #b91c1c; }
+  .tag-green { background: #d1fae5; color: #047857; }
+  .flex-end { display: flex; align-items: end; }
+  .chart-wrap { position: relative; height: 340px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🏦 Ipoteka Kredit Kalkulyatori</h1>
+
+  <!-- KIRITISH -->
+  <div class="card">
+    <h2>1. Kredit ma'lumotlari</h2>
+    <div class="grid">
+      <div>
+        <label>Uy narxi (so'm)</label>
+        <input type="number" id="housePrice" value="300000000">
+      </div>
+      <div>
+        <label>Boshlang'ich to'lov turi</label>
+        <select id="downType">
+          <option value="amount">Summa bo'yicha</option>
+          <option value="percent">Foiz bo'yicha</option>
+        </select>
+      </div>
+      <div>
+        <label id="downLabel">Boshlang'ich summa (so'm)</label>
+        <input type="number" id="downValue" value="60000000">
+      </div>
+      <div>
+        <label>Yillik foiz stavkasi (%)</label>
+        <input type="number" id="rate" value="18" step="0.01">
+      </div>
+      <div>
+        <label>Muddat (oy)</label>
+        <input type="number" id="termMonths" value="120">
+      </div>
+      <div>
+        <label>To'lov turi</label>
+        <select id="payType">
+          <option value="annuity">Annuitet</option>
+          <option value="differential">Differensial</option>
+        </select>
+      </div>
+      <div>
+        <label>Kredit berilgan sana</label>
+        <input type="date" id="startDate">
+      </div>
+      <div>
+        <label>Jarima/penya (kunlik %)</label>
+        <input type="number" id="penaltyRate" value="0.1" step="0.01">
+      </div>
+      <div>
+        <label>Muddati o'tgan oshirilgan stavka (%)</label>
+        <input type="number" id="overdueRate" value="18" step="0.01">
+      </div>
+      <div>
+        <label>Amaldagi sana (bugun)</label>
+        <input type="date" id="todayDate">
+      </div>
+    </div>
+    <div class="row-actions">
+      <button class="btn-primary" onclick="recalculate()">🔄 Hisoblash</button>
+    </div>
+    <p class="muted" style="margin-top:10px">Muddati o'tgan oshirilgan stavka odatda standart foiz bilan bir xil bo'ladi — uni o'zgartirish shart emas.</p>
+  </div>
+
+  <!-- TO'LOVLAR -->
+  <div class="card">
+    <h2>2. To'lovlarni kiritish</h2>
+    <div class="grid">
+      <div>
+        <label>To'lov sanasi</label>
+        <input type="date" id="payDate">
+      </div>
+      <div>
+        <label>To'lov turi</label>
+        <select id="payKind" onchange="togglePayKind()">
+          <option value="total">Umumiy summa</option>
+          <option value="split">Asosiy qarz + foiz</option>
+        </select>
+      </div>
+      <div id="totalWrap">
+        <label>To'lov summasi (so'm)</label>
+        <input type="number" id="payTotal" value="0">
+      </div>
+      <div id="principalWrap" style="display:none">
+        <label>Asosiy qarz ulushi (so'm)</label>
+        <input type="number" id="payPrincipal" value="0">
+      </div>
+      <div id="interestWrap" style="display:none">
+        <label>Foiz ulushi (so'm)</label>
+        <input type="number" id="payInterest" value="0">
+      </div>
+      <div class="flex-end">
+        <button class="btn-success" style="width:100%" onclick="addPayment()">➕ To'lov qo'shish</button>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:8px">"Umumiy summa" tanlansa: avval o'sha sanagacha hisoblangan foizlar qoplanadi, qolgan qism asosiy qarzdan kamayadi.</p>
+
+    <div class="scroll" style="margin-top:14px">
+      <table id="payTable">
+        <thead>
+          <tr>
+            <th>Sana</th><th>Turi</th><th>Summa</th><th>Asosiy qarz</th><th>Foiz</th><th>Jarima</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="payBody"></tbody>
+      </table>
+    </div>
+    <div class="row-actions">
+      <button class="btn-danger" onclick="clearPayments()">🗑 Barcha to'lovlarni o'chirish</button>
+    </div>
+  </div>
+
+  <!-- NATIJA -->
+  <div class="card">
+    <h2>3. Hisob-kitob natijalari (amaldagi sana: <span id="todayLabel">—</span>)</h2>
+    <div class="summary" id="summary"></div>
+    <div class="chart-wrap" style="margin-top:16px">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <!-- GRAFIK JADVAL -->
+  <div class="card">
+    <h2>4. To'lov grafigi (jadval)</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Sana</th><th>To'lov</th><th>Asosiy qarz</th><th>Foiz</th><th>Qoldiq</th><th>Holat</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* ===================== YORDAMCHI ===================== */
+const fmt = n => new Intl.NumberFormat('uz-UZ').format(Math.round(n));
+const todayISO = () => new Date().toISOString().slice(0,10);
+const dayMs = 86400000;
+const daysBetween = (a,b) => Math.max(0, Math.round((b-a)/dayMs));
+const addMonths = (d, m) => { const x = new Date(d); const day = x.getDate(); x.setMonth(x.getMonth()+m); if(x.getDate()<day) x.setDate(0); return x; };
+
+/* ===================== HOLAT ===================== */
+let payments = []; // {date, kind:'total'|'split', total, principal, interest}
+let schedule = [];
+let chartRef = null;
+
+/* ===================== UI BOG'LASH ===================== */
+document.getElementById('startDate').value = todayISO();
+document.getElementById('todayDate').value = todayISO();
+document.getElementById('payDate').value = todayISO();
+
+document.getElementById('downType').addEventListener('change', e => {
+  const lbl = document.getElementById('downLabel');
+  lbl.textContent = e.target.value === 'amount' ? "Boshlang'ich summa (so'm)" : "Boshlang'ich foiz (%)";
+});
+
+function togglePayKind(){
+  const k = document.getElementById('payKind').value;
+  document.getElementById('totalWrap').style.display = k==='total' ? 'block':'none';
+  document.getElementById('principalWrap').style.display = k==='split' ? 'block':'none';
+  document.getElementById('interestWrap').style.display = k==='split' ? 'block':'none';
+}
+
+/* ===================== TO'LOV QO'SHISH ===================== */
+function addPayment(){
+  const date = document.getElementById('payDate').value;
+  if(!date){ alert('Sana kiriting'); return; }
+  const kind = document.getElementById('payKind').value;
+  let p;
+  if(kind === 'total'){
+    const total = parseFloat(document.getElementById('payTotal').value) || 0;
+    if(total <= 0){ alert('Summa kiriting'); return; }
+    p = { date, kind, total, principal:0, interest:0 };
+  } else {
+    const principal = parseFloat(document.getElementById('payPrincipal').value) || 0;
+    const interest = parseFloat(document.getElementById('payInterest').value) || 0;
+    if(principal + interest <= 0){ alert('Summalarni kiriting'); return; }
+    p = { date, kind, total: principal + interest, principal, interest };
+  }
+  payments.push(p);
+  payments.sort((a,b)=> new Date(a.date)-new Date(b.date));
+  document.getElementById('payTotal').value = 0;
+  document.getElementById('payPrincipal').value = 0;
+  document.getElementById('payInterest').value = 0;
+  recalculate();
+}
+
+function clearPayments(){ payments = []; recalculate(); }
+
+function removePayment(i){
+  payments.splice(i,1);
+  recalculate();
+}
+
+function renderPayments(){
+  const tb = document.getElementById('payBody');
+  tb.innerHTML = '';
+  payments.forEach((p,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.date}</td>
+      <td><span class="tag ${p.kind==='total'?'tag-blue':'tag-green'}">${p.kind==='total'?'Umumiy':'Bo\'lingan'}</span></td>
+      <td>${fmt(p.total)}</td>
+      <td>${fmt(p.principal)}</td>
+      <td>${fmt(p.interest)}</td>
+      <td>—</td>
+      <td><button class="btn-danger" style="padding:4px 10px;font-size:12px" onclick="removePayment(${i})">✕</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+
+/* ===================== ASOSIY HISOBLASH ===================== */
+function getParams(){
+  const housePrice = parseFloat(document.getElementById('housePrice').value) || 0;
+  const downType = document.getElementById('downType').value;
+  const downValue = parseFloat(document.getElementById('downValue').value) || 0;
+  const down = downType === 'amount' ? downValue : housePrice * downValue / 100;
+  const loan = Math.max(0, housePrice - down);
+  const rate = parseFloat(document.getElementById('rate').value) || 0;
+  const term = parseInt(document.getElementById('termMonths').value) || 0;
+  const payType = document.getElementById('payType').value;
+  const startDate = new Date(document.getElementById('startDate').value);
+  const penaltyRate = parseFloat(document.getElementById('penaltyRate').value) || 0;
+  const overdueRate = parseFloat(document.getElementById('overdueRate').value) || 0;
+  const today = new Date(document.getElementById('todayDate').value);
+  return { housePrice, down, loan, rate, term, payType, startDate, penaltyRate, overdueRate, today };
+}
+
+function buildBaseSchedule(P){
+  // Asosiy (to'lovlarsiz) grafik: har oy uchun to'lov ma'lumoti
+  const { loan, rate, term, payType, startDate } = P;
+  const monthlyRate = rate / 100 / 12;
+  const sch = [];
+  if(term <= 0 || loan <= 0) return sch;
+
+  if(payType === 'annuity'){
+    let balance = loan;
+    const ann = monthlyRate === 0 ? loan/term : loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -term));
+    for(let i=1;i<=term;i++){
+      const date = addMonths(startDate, i);
+      const interest = balance * monthlyRate;
+      let principal = ann - interest;
+      if(i === term) principal = balance;
+      balance = Math.max(0, balance - principal);
+      sch.push({ n:i, date, payment: principal + interest, principal, interest, balance });
+    }
+  } else {
+    let balance = loan;
+    const principalFixed = loan / term;
+    for(let i=1;i<=term;i++){
+      const date = addMonths(startDate, i);
+      const interest = balance * monthlyRate;
+      const principal = i === term ? balance : principalFixed;
+      balance = Math.max(0, balance - principal);
+      sch.push({ n:i, date, payment: principal + interest, principal, interest, balance });
+    }
+  }
+  return sch;
+}
+
+/* Real hisob: to'lovlarni hisobga olib, har oy holatini qayta hisoblash */
+function buildRealSchedule(P){
+  const { loan, rate, term, payType, startDate, penaltyRate, overdueRate, today } = P;
+  const monthlyRate = rate / 100 / 12;
+  const overdueMonthly = overdueRate / 100 / 12;
+
+  if(term <= 0 || loan <= 0) return { rows: [], totalInterest:0, totalPrincipal:0, totalPenalty:0, balance:0 };
+
+  // Har oy uchun rejalashtirilgan to'lovni oldindan hisoblash (qoldiq bo'yicha dinamik)
+  // Real rejimda qoldiq to'lovlar ta'sirida o'zgaradi — shuning uchun iterativ yondashuv.
+
+  const payQueue = [...payments].sort((a,b)=> new Date(a.date)-new Date(b.date));
+  let balance = loan;
+  let rows = [];
+  let totalInterest = 0, totalPrincipal = 0, totalPenalty = 0;
+  let penaltyDebt = 0;
+  let dueDate = addMonths(startDate, 1);
+  let lastDate = startDate;
+  let i = 1;
+  const monthlyPrincipal = loan / term;
+
+  // Yordamchi: davr uchun foiz
+  const interestForPeriod = (bal, from, to, isOverdue) => {
+    const days = daysBetween(from, to);
+    const annual = isOverdue ? overdueRate : rate;
+    return bal * (annual/100) * (days/365);
+  };
+
+  // To'lovlarni sana bo'yicha qayta ishlash + har oy to'lovi
+  // Soddaroq: har oy bo'yicha iteratsiya, oy ichidagi to'lovlarni qo'llash.
+  const maxIter = Math.max(term * 2, 24);
+  let iter = 0;
+  while(balance > 0.01 && iter < maxIter){
+    iter++;
+    // Joriy oy sanasi (to'lov muddati)
+    const periodEnd = addMonths(startDate, i);
+    const periodStart = lastDate;
+
+    // O'sha davrga to'g'ri keladigan to'lovlar
+    const inPeriod = payQueue.filter(p => new Date(p.date) > periodStart && new Date(p.date) <= periodEnd);
+
+    // Rejalashtirilgan oylik to'lov (joriy qoldiq bo'yicha)
+    let plannedInterest = balance * monthlyRate;
+    let plannedPrincipal;
+    if(payType === 'annuity'){
+      const ann = monthlyRate === 0 ? loan/term : loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -term));
+      plannedPrincipal = Math.max(0, ann - plannedInterest);
+    } else {
+      plannedPrincipal = i === term ? balance : monthlyPrincipal;
+    }
+    plannedPrincipal = Math.min(plannedPrincipal, balance);
+
+    // Davr bo'yicha real foiz (kunlar bo'yicha)
+    let periodInterest = interestForPeriod(balance, periodStart, periodEnd, false);
+    // Agar to'lovlar bo'lsa, ular oraliqda bo'lgani uchun foiz biroz farq qiladi — soddalashtirilgan
+    // (kun bo'yicha aniqroq hisoblash uchun pastda to'lovlarni alohida qo'llaymiz)
+
+    // To'lovlarni qo'llash (davr ichida)
+    let paidPrincipal = 0, paidInterest = 0, paidPenalty = 0;
+    for(const p of inPeriod){
+      let remaining = p.total;
+      if(p.kind === 'split'){
+        // To'g'ridan-to'g'ri taqsimlash
+        paidPrincipal += p.principal;
+        paidInterest += p.interest;
+        balance = Math.max(0, balance - p.principal);
+        // ortiqcha to'lov bo'lsa — penya yoki asosiyga
+      } else {
+        // Umumiy summa: avval foiz (shu kungacha), keyin asosiy
+        const upto = new Date(p.date);
+        const intAccrued = interestForPeriod(balance, periodStart, upto, false) + 
+                           (penaltyDebt > 0 ? 0 : 0);
+        // Aslida shu kungacha to'plangan foizni hisoblaymiz (davr boshidan)
+        const accrued = interestForPeriod(balance, periodStart, upto, false);
+        const payInt = Math.min(remaining, accrued);
+        remaining -= payInt;
+        paidInterest += payInt;
+        const payPrin = Math.min(remaining, balance);
+        balance = Math.max(0, balance - payPrin);
+        paidPrincipal += payPrin;
+        remaining -= payPrin;
+        // Qolgan — penya yoki oldindan to'lov
+        if(remaining > 0){
+          if(penaltyDebt > 0){
+            const pp = Math.min(remaining, penaltyDebt);
+            paidPenalty += pp; penaltyDebt -= pp; remaining -= pp;
+          }
+        }
+      }
+    }
+
+    // Rejalashtirilgan oylik to'lovni "avtomatik" qo'llamaymiz — foydalanuvchi kiritgan to'lovlar asos.
+    // Lekin grafik uchun rejalashtirilgan qatorni ko'rsatamiz.
+
+    // Muddati o'tgan qism uchun penya
+    const isOverdue = today > periodEnd && balance > 0.01;
+    let penalty = 0;
+    if(isOverdue && penaltyRate > 0){
+      const overdueDays = daysBetween(periodEnd, today);
+      penalty = balance * (penaltyRate/100) * overdueDays;
+      penaltyDebt += penalty;
+      totalPenalty += penalty;
+    }
+
+    // Qatorni saqlash (rejalashtirilgan)
+    rows.push({
+      n: i,
+      date: periodEnd,
+      plannedPayment: plannedPrincipal + plannedInterest,
+      plannedPrincipal,
+      plannedInterest,
+      paidPrincipal,
+      paidInterest,
+      paidPenalty,
+      penalty,
+      balance,
+      overdue: isOverdue,
+      today
+    });
+
+    totalInterest += plannedInterest;
+    totalPrincipal += plannedPrincipal;
+    lastDate = periodEnd;
+    i++;
+
+    // Agar foydalanuvchi to'lovlari tufayli qarz yopilgan bo'lsa
+    if(balance <= 0.01) break;
+    // Xavfsizlik
+    if(i > term + 600) break;
+  }
+
+  return { rows, totalInterest, totalPrincipal, totalPenalty, balance };
+}
+
+/* ===================== RENDER ===================== */
+function recalculate(){
+  const P = getParams();
+  document.getElementById('todayLabel').textContent = document.getElementById('todayDate').value;
+
+  const base = buildBaseSchedule(P);
+  const real = buildRealSchedule(P);
+
+  // Grafik jadval
+  const tb = document.getElementById('scheduleBody');
+  tb.innerHTML = '';
+  base.forEach((r, idx) => {
+    const rr = real.rows[idx];
+    const isPaid = rr && rr.paidPrincipal + rr.paidInterest > 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.n}</td>
+      <td>${r.date.toISOString().slice(0,10)}</td>
+      <td>${fmt(r.payment)}</td>
+      <td>${fmt(r.principal)}</td>
+      <td>${fmt(r.interest)}</td>
+      <td>${fmt(r.balance)}</td>
+      <td>${isPaid ? '<span class="tag tag-green">To\'langan</span>' : (rr && rr.overdue ? '<span class="tag tag-red">Muddati o\'tgan</span>' : '<span class="tag tag-blue">Kutilmoqda</span>')}</td>`;
+    tb.appendChild(tr);
+  });
+
+  // Xulosa
+  const totalPaid = payments.reduce((s,p)=>s+p.total,0);
+  const totalPaidPrincipal = payments.reduce((s,p)=>s+p.principal,0) + 
+    payments.filter(p=>p.kind==='total').reduce((s,p)=>s+Math.max(0,p.total - (p.total*0)),0); // taxminiy
+  const remaining = real.balance;
+  const totalPenalty = real.totalPenalty;
+
+  const summary = document.getElementById('summary');
+  summary.innerHTML = `
+    <div class="stat"><div class="label">Kredit summasi</div><div class="value">${fmt(P.loan)}</div></div>
+    <div class="stat"><div class="label">Boshlang'ich to'lov</div><div class="value">${fmt(P.down)}</div></div>
+    <div class="stat"><div class="label">Jami to'langan</div><div class="value">${fmt(totalPaid)}</div></div>
+    <div class="stat ok"><div class="label">Qolgan asosiy qarz</div><div class="value">${fmt(remaining)}</div></div>
+    <div class="stat warn"><div class="label">Hisoblangan jarima/penya</div><div class="value">${fmt(totalPenalty)}</div></div>
+    <div class="stat"><div class="label">Grafik bo'yicha jami foiz</div><div class="value">${fmt(real.totalInterest)}</div></div>
+    <div class="stat"><div class="label">Amaldagi sana</div><div class="value" style="font-size:14px">${document.getElementById('todayDate').value}</div></div>
+    <div class="stat"><div class="label">To'lovlar soni</div><div class="value">${payments.length}</div></div>
+  `;
+
+  renderPayments();
+  drawChart(base, real);
+}
+
+function drawChart(base, real){
+  const ctx = document.getElementById('chart').getContext('2d');
+  if(chartRef) chartRef.destroy();
+
+  const labels = base.map(r => r.n);
+  const balances = base.map(r => r.balance);
+  const paidBalances = real.rows.map(r => r.balance);
+
+  chartRef = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Asosiy grafik qoldiq', data: balances, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.1)', fill: true, tension: .25, pointRadius: 0 },
+        { label: 'Real qoldiq (to\'lovlar bilan)', data: paidBalances, borderColor: '#059669', backgroundColor: 'rgba(5,150,105,.1)', fill: true, tension: .25, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Oy' } },
+        y: { title: { display: true, text: 'Qoldiq (so\'m)' }, ticks: { callback: v => fmt(v) } }
+      }
+    }
+  });
+}
+
+/* Boshlang'ich hisoblash */
+window.addEventListener('load', () => {
+  document.getElementById('startDate').value = todayISO();
+  document.getElementById('todayDate').value = todayISO();
+  document.getElementById('payDate').value = todayISO();
+  recalculate();
+});
+</script>
+</body>
+</html>

@@ -46,21 +46,35 @@
   .btn-success:hover { background: #047857; }
   .btn-danger { background: #dc2626; color: #fff; }
   .btn-danger:hover { background: #b91c1c; }
-  .btn-danger:disabled { opacity: .45; cursor: not-allowed; }
   button:disabled { opacity: .45; cursor: not-allowed; }
   .bank-select { min-width: 180px; padding: 9px 10px; }
 
-  /* ===== Jadvallar: ustunlarni ajratuvchi chiziqlar ===== */
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td {
-    padding: 8px;
-    text-align: right;
+  /* ====== JADVALLAR: ustunlar orasida ingichka chiziq ====== */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th, .data-table td {
+    padding: 8px 10px;
     border-bottom: 1px solid #e5e7eb;
     border-right: 1px solid #e5e7eb;   /* vertikal ingichka chiziq */
+    text-align: right;
+    vertical-align: middle;
   }
-  th:last-child, td:last-child { border-right: none; }
-  th { background: #f3f4f6; text-align: center; font-weight: 700; }
-  td:first-child, th:first-child { text-align: left; }
+  .data-table th:last-child, .data-table td:last-child { border-right: none; }
+  .data-table th {
+    background: #f3f4f6;
+    text-align: center;
+    font-weight: 700;
+    border-bottom: 2px solid #d1d5db;
+  }
+  .data-table td:first-child, .data-table th:first-child { text-align: left; }
+  .data-table td.center, .data-table th.center { text-align: center; }
+
+  /* Jadval sarlavhasidagi "Barchasini o'chirish" tugmasi */
+  .data-table th .clear-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
 
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
   .stat { background: #eff6ff; border-radius: 10px; padding: 12px; }
@@ -161,16 +175,10 @@
           <input type="date" id="endDate">
           <p class="muted" id="endDateHint" style="margin:4px 0 0 0"></p>
         </div>
-
-        <!-- Jarima + Barchasini o'chirish tugmasi -->
         <div>
           <label>Jarima</label>
-          <div style="display:flex;gap:8px;align-items:center">
-            <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)" style="flex:1">
-            <button class="btn-danger" id="btnClearAll" onclick="clearPayments()" style="white-space:nowrap">Barchasini o'chirish</button>
-          </div>
+          <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)">
         </div>
-
         <div>
           <label>Oshirilgan foiz stavka</label>
           <input type="text" id="overdueRate" value="18.00" onblur="formatPercent(this, 100)">
@@ -222,10 +230,18 @@
       </div>
 
       <div class="scroll" style="margin-top:14px">
-        <table id="payTable">
+        <table class="data-table" id="payTable">
           <thead>
             <tr>
-              <th>Sana</th><th>Turi</th><th>Summa</th><th>Asosiy qarz</th><th>Foiz</th><th>Jarima</th><th></th>
+              <th>Sana</th>
+              <th>Turi</th>
+              <th>Summa</th>
+              <th>Asosiy qarz</th>
+              <th>Foiz</th>
+              <th class="center">Jarima
+                <button class="btn-danger clear-btn" onclick="clearPayments()" title="Barcha to'lovlarni o'chirish">Barchasini o'chirish</button>
+              </th>
+              <th class="center" style="width:44px"></th>
             </tr>
           </thead>
           <tbody id="payBody"></tbody>
@@ -244,10 +260,16 @@
     </div>
     <div class="card-body">
       <div class="scroll">
-        <table>
+        <table class="data-table">
           <thead>
             <tr>
-              <th>#</th><th>Sana</th><th>To'lov</th><th>Asosiy qarz</th><th>Foiz</th><th>Qoldiq</th><th>Holat</th>
+              <th>#</th>
+              <th>Sana</th>
+              <th>To'lov</th>
+              <th>Asosiy qarz</th>
+              <th>Foiz</th>
+              <th>Qoldiq</th>
+              <th class="center">Holat</th>
             </tr>
           </thead>
           <tbody id="scheduleBody"></tbody>
@@ -378,18 +400,15 @@ function setSection1Locked(locked){
   const btnCalc = document.getElementById('btnCalc');
   const btnEdit = document.getElementById('btnEdit');
   const bankSel = document.getElementById('bankSelect');
-  const btnClearAll = document.getElementById('btnClearAll');
 
   if(locked){
     btnCalc.disabled = true;
     btnEdit.disabled = false;
     bankSel.disabled = true;
-    btnClearAll.disabled = true;
   } else {
     btnCalc.disabled = false;
     btnEdit.disabled = true;
     bankSel.disabled = false;
-    btnClearAll.disabled = false;
   }
 }
 
@@ -457,16 +476,7 @@ function addPayment(){
   document.getElementById('payInterest').value = '0.00';
   recalculate();
 }
-function clearPayments(){
-  if(isLocked){
-    alert("Avval O'zgartirish tugmasini bosing");
-    return;
-  }
-  if(payments.length === 0) return;
-  if(!confirm("Barcha to'lovlar o'chiriladi. Davom etilsinmi?")) return;
-  payments = [];
-  recalculate();
-}
+function clearPayments(){ payments = []; recalculate(); }
 function removePayment(i){ payments.splice(i,1); recalculate(); }
 
 function renderPayments(){
@@ -480,8 +490,8 @@ function renderPayments(){
       <td>${fmt(p.total)}</td>
       <td>${fmt(p.principal)}</td>
       <td>${fmt(p.interest)}</td>
-      <td>—</td>
-      <td><button class="btn-danger" style="padding:4px 10px;font-size:12px" onclick="removePayment(${i})">✕</button></td>`;
+      <td class="center">—</td>
+      <td class="center"><button class="btn-danger" style="padding:4px 10px;font-size:12px" onclick="removePayment(${i})">✕</button></td>`;
     tb.appendChild(tr);
   });
 }
@@ -649,7 +659,7 @@ function recalculate(){
       <td>${fmt(r.principal)}</td>
       <td>${fmt(r.interest)}</td>
       <td>${fmt(r.balance)}</td>
-      <td>${isPaid ? '<span class="tag tag-green">To\'langan</span>' : (rr && rr.overdue ? '<span class="tag tag-red">Muddati o\'tgan</span>' : '<span class="tag tag-blue">Kutilmoqda</span>')}</td>`;
+      <td class="center">${isPaid ? '<span class="tag tag-green">To\'langan</span>' : (rr && rr.overdue ? '<span class="tag tag-red">Muddati o\'tgan</span>' : '<span class="tag tag-blue">Kutilmoqda</span>')}</td>`;
     tb.appendChild(tr);
   });
 

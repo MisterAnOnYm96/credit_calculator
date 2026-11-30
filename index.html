@@ -15,7 +15,6 @@
   }
   .card-head h2 { margin: 0; color: #1e3a8a; font-size: 18px; display: flex; align-items: center; gap: 10px; }
 
-  /* Yig'ish tugmasi */
   .toggle-btn {
     width: 26px; height: 26px; min-width: 26px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -25,7 +24,6 @@
   }
   .toggle-btn:hover { background: #d1d5db; }
 
-  /* Yig'ilgan holat */
   .card.collapsed .card-head { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
   .card.collapsed .card-body { display: none; }
 
@@ -48,12 +46,22 @@
   .btn-success:hover { background: #047857; }
   .btn-danger { background: #dc2626; color: #fff; }
   .btn-danger:hover { background: #b91c1c; }
+  .btn-danger:disabled { opacity: .45; cursor: not-allowed; }
   button:disabled { opacity: .45; cursor: not-allowed; }
   .bank-select { min-width: 180px; padding: 9px 10px; }
+
+  /* ===== Jadvallar: ustunlarni ajratuvchi chiziqlar ===== */
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: right; }
+  th, td {
+    padding: 8px;
+    text-align: right;
+    border-bottom: 1px solid #e5e7eb;
+    border-right: 1px solid #e5e7eb;   /* vertikal ingichka chiziq */
+  }
+  th:last-child, td:last-child { border-right: none; }
   th { background: #f3f4f6; text-align: center; font-weight: 700; }
   td:first-child, th:first-child { text-align: left; }
+
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
   .stat { background: #eff6ff; border-radius: 10px; padding: 12px; }
   .stat .label { font-size: 12px; color: #6b7280; }
@@ -153,10 +161,16 @@
           <input type="date" id="endDate">
           <p class="muted" id="endDateHint" style="margin:4px 0 0 0"></p>
         </div>
+
+        <!-- Jarima + Barchasini o'chirish tugmasi -->
         <div>
           <label>Jarima</label>
-          <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)">
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)" style="flex:1">
+            <button class="btn-danger" id="btnClearAll" onclick="clearPayments()" style="white-space:nowrap">Barchasini o'chirish</button>
+          </div>
         </div>
+
         <div>
           <label>Oshirilgan foiz stavka</label>
           <input type="text" id="overdueRate" value="18.00" onblur="formatPercent(this, 100)">
@@ -217,13 +231,10 @@
           <tbody id="payBody"></tbody>
         </table>
       </div>
-      <div class="row-actions">
-        <button class="btn-danger" onclick="clearPayments()">Barcha to'lovlarni o'chirish</button>
-      </div>
     </div>
   </div>
 
-  <!-- 3. GRAFIK JADVAL (avval 4 edi) -->
+  <!-- 3. GRAFIK JADVAL -->
   <div class="card" id="card3">
     <div class="card-head">
       <h2>
@@ -245,7 +256,7 @@
     </div>
   </div>
 
-  <!-- 4. NATIJA (avval 3 edi) -->
+  <!-- 4. NATIJA -->
   <div class="card" id="card4">
     <div class="card-head">
       <h2>
@@ -367,15 +378,18 @@ function setSection1Locked(locked){
   const btnCalc = document.getElementById('btnCalc');
   const btnEdit = document.getElementById('btnEdit');
   const bankSel = document.getElementById('bankSelect');
+  const btnClearAll = document.getElementById('btnClearAll');
 
   if(locked){
     btnCalc.disabled = true;
     btnEdit.disabled = false;
     bankSel.disabled = true;
+    btnClearAll.disabled = true;
   } else {
     btnCalc.disabled = false;
     btnEdit.disabled = true;
     bankSel.disabled = false;
+    btnClearAll.disabled = false;
   }
 }
 
@@ -443,7 +457,16 @@ function addPayment(){
   document.getElementById('payInterest').value = '0.00';
   recalculate();
 }
-function clearPayments(){ payments = []; recalculate(); }
+function clearPayments(){
+  if(isLocked){
+    alert("Avval O'zgartirish tugmasini bosing");
+    return;
+  }
+  if(payments.length === 0) return;
+  if(!confirm("Barcha to'lovlar o'chiriladi. Davom etilsinmi?")) return;
+  payments = [];
+  recalculate();
+}
 function removePayment(i){ payments.splice(i,1); recalculate(); }
 
 function renderPayments(){

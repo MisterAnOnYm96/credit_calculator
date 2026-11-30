@@ -669,4 +669,26 @@ function drawChart(base, real){
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: {
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Oy' } },
+        y: { title: { display: true, text: 'Qoldiq' }, ticks: { callback: v => fmt(v) } }
+      }
+    }
+  });
+}
+
+/* Boshlang'ich */
+window.addEventListener('load', () => {
+  document.getElementById('startDate').value = todayISO();
+  document.getElementById('todayDate').value = todayISO();
+  document.getElementById('payDate').value = todayISO();
+  document.getElementById('weekendRule').addEventListener('change', updateEndDatePreview);
+  document.getElementById('endDate').addEventListener('change', updateEndDatePreview);
+  updateEndDatePreview();
+  setSection1Locked(false);
+  recalculate();
+});
+</script>
+</body>
+</html>

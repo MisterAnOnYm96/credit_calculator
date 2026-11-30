@@ -714,4 +714,114 @@ function buildRealSchedule(P){
     const isOverdue = today > periodEnd && balance > 0.01;
     let penalty = 0;
     if(isOverdue && penaltyRate > 0){
-      const
+      const overdueDays = daysBetween(periodEnd, today);
+      penalty = balance * (penaltyRate/100) * overdueDays;
+      penaltyDebt += penalty;
+      totalPenalty += penalty;
+    }
+
+    rows.push({
+      n: i, date: periodEnd,
+      plannedPayment: plannedPrincipal + plannedInterest,
+      plannedPrincipal, plannedInterest,
+      paidPrincipal, paidInterest, paidPenalty,
+      penalty, balance, overdue: isOverdue, today
+    });
+    totalInterest += plannedInterest;
+    totalPrincipal += plannedPrincipal;
+    lastDate = periodEnd;
+    i++;
+    if(balance <= 0.01) break;
+    if(i > term + 600) break;
+  }
+  return { rows, totalInterest, totalPrincipal, totalPenalty, balance };
+}
+
+/* ===================== RENDER ===================== */
+function recalculate(){
+  const P = getParams();
+  document.getElementById('todayLabel').textContent = document.getElementById('todayDate').value;
+
+  const base = buildBaseSchedule(P);
+  const real = buildRealSchedule(P);
+
+  const tb = document.getElementById('scheduleBody');
+  tb.innerHTML = '';
+  base.forEach((r, idx) => {
+    const rr = real.rows[idx];
+    const isPaid = rr && rr.paidPrincipal + rr.paidInterest > 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.n}</td>
+      <td>${toISO(r.date)}</td>
+      <td>${fmt(r.payment)}</td>
+      <td>${fmt(r.principal)}</td>
+      <td>${fmt(r.interest)}</td>
+      <td>${fmt(r.balance)}</td>
+      <td class="center">${isPaid ? '<span class="tag tag-green">To\'langan</span>' : (rr && rr.overdue ? '<span class="tag tag-red">Muddati o\'tgan</span>' : '<span class="tag tag-blue">Kutilmoqda</span>')}</td>`;
+    tb.appendChild(tr);
+  });
+
+  const totalPaid = payments.reduce((s,p)=>s+p.total,0);
+  const remaining = real.balance;
+  const totalPenalty = real.totalPenalty;
+
+  const summary = document.getElementById('summary');
+  summary.innerHTML = `
+    <div class="stat"><div class="label">Bank</div><div class="value" style="font-size:15px">${P.bankName}</div></div>
+    <div class="stat"><div class="label">Shartnoma raqami</div><div class="value" style="font-size:15px">${P.contractNo}</div></div>
+    <div class="stat"><div class="label">Kredit summasi</div><div class="value">${fmt(P.loan)}</div></div>
+    <div class="stat"><div class="label">Boshlang'ich to'lov</div><div class="value">${fmt(P.down)}</div></div>
+    <div class="stat"><div class="label">Jami to'langan</div><div class="value">${fmt(totalPaid)}</div></div>
+    <div class="stat ok"><div class="label">Qolgan asosiy qarz</div><div class="value">${fmt(remaining)}</div></div>
+    <div class="stat warn"><div class="label">Hisoblangan jarima/penya</div><div class="value">${fmt(totalPenalty)}</div></div>
+    <div class="stat"><div class="label">Grafik bo'yicha jami foiz</div><div class="value">${fmt(real.totalInterest)}</div></div>
+    <div class="stat"><div class="label">So'ndirish sanasi</div><div class="value" style="font-size:15px">${toISO(P.endDate)}</div></div>
+    <div class="stat"><div class="label">To'lovlar soni</div><div class="value">${payments.length}</div></div>
+  `;
+
+  renderPayments();
+  drawChart(base, real);
+}
+
+function drawChart(base, real){
+  const ctx = document.getElementById('chart').getContext('2d');
+  if(chartRef) chartRef.destroy();
+  const labels = base.map(r => r.n);
+  const balances = base.map(r => r.balance);
+  const paidBalances = real.rows.map(r => r.balance);
+  chartRef = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Asosiy grafik qoldiq', data: balances, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.1)', fill: true, tension: .25, pointRadius: 0 },
+        { label: 'Real qoldiq (to\'lovlar bilan)', data: paidBalances, borderColor: '#059669', backgroundColor: 'rgba(5,150,105,.1)', fill: true, tension: .25, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { title: { display: true, text: 'Oy' } },
+        y: { title: { display: true, text: 'Qoldiq' }, ticks: { callback: v => fmt(v) } }
+      }
+    }
+  });
+}
+
+/* Boshlang'ich */
+window.addEventListener('load', () => {
+  document.getElementById('startDate').value = todayISO();
+  document.getElementById('todayDate').value = todayISO();
+  document.getElementById('payDate').value = todayISO();
+  document.getElementById('weekendRule').addEventListener('change', updateEndDatePreview);
+  document.getElementById('endDate').addEventListener('change', updateEndDatePreview);
+  updateEndDatePreview();
+  setSection1Locked(false);
+  recalculate();
+  updateMasterToggle();
+});
+</script>
+</body>
+</html>

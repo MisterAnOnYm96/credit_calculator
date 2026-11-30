@@ -49,12 +49,12 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .bank-select { min-width: 180px; padding: 9px 10px; }
 
-  /* ====== JADVALLAR: ustunlar orasida ingichka chiziq ====== */
+  /* ====== JADVALLAR ====== */
   .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .data-table th, .data-table td {
     padding: 8px 10px;
     border-bottom: 1px solid #e5e7eb;
-    border-right: 1px solid #e5e7eb;   /* vertikal ingichka chiziq */
+    border-right: 1px solid #e5e7eb;
     text-align: right;
     vertical-align: middle;
   }
@@ -68,13 +68,41 @@
   .data-table td:first-child, .data-table th:first-child { text-align: left; }
   .data-table td.center, .data-table th.center { text-align: center; }
 
-  /* Jadval sarlavhasidagi "Barchasini o'chirish" tugmasi */
-  .data-table th .clear-btn {
-    padding: 4px 10px;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
+  /* ====== DINIY (master) TOGGLE TUGMA ====== */
+  .master-toggle {
+    width: 28px; height: 28px; min-width: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    font-size: 14px; font-weight: 800;
+    padding: 0; line-height: 1;
+    border: 2px solid transparent;
+    transition: .15s;
   }
+  /* Holatlar */
+  .master-toggle.empty {
+    background: #e5e7eb; color: #9ca3af; cursor: not-allowed;
+    border-color: #d1d5db;
+  }
+  .master-toggle.armed {
+    background: #fee2e2; color: #dc2626; border-color: #dc2626;
+  }
+  .master-toggle.armed:hover { background: #fecaca; }
+  .master-toggle.confirmed {
+    background: #d1fae5; color: #047857; border-color: #047857;
+  }
+  .master-toggle.confirmed:hover { background: #a7f3d0; }
+
+  /* Qatorlardagi ✕ */
+  .row-x {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #fee2e2; color: #dc2626;
+    font-size: 11px; font-weight: 800;
+    padding: 0; line-height: 1;
+    border: 1.5px solid #dc2626;
+    cursor: pointer;
+  }
+  .row-x:hover { background: #fecaca; }
 
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
   .stat { background: #eff6ff; border-radius: 10px; padding: 12px; }
@@ -238,10 +266,10 @@
               <th>Summa</th>
               <th>Asosiy qarz</th>
               <th>Foiz</th>
-              <th class="center">Jarima
-                <button class="btn-danger clear-btn" onclick="clearPayments()" title="Barcha to'lovlarni o'chirish">Barchasini o'chirish</button>
+              <th>Jarima</th>
+              <th class="center" style="width:56px">
+                <button id="masterToggle" class="master-toggle empty" onclick="onMasterToggle()" title="Barchasini o'chirish">✕</button>
               </th>
-              <th class="center" style="width:44px"></th>
             </tr>
           </thead>
           <tbody id="payBody"></tbody>
@@ -390,6 +418,47 @@ function updateEndDatePreview(){
 let payments = [];
 let chartRef = null;
 let isLocked = false;
+let masterState = 'empty'; // 'empty' | 'armed' | 'confirmed'
+
+/* ===================== MASTER TOGGLE MANTIQI ===================== */
+function updateMasterToggle(){
+  const btn = document.getElementById('masterToggle');
+  btn.classList.remove('empty', 'armed', 'confirmed');
+  btn.disabled = false;
+
+  if(payments.length === 0){
+    masterState = 'empty';
+    btn.classList.add('empty');
+    btn.textContent = '✕';
+    btn.disabled = true;
+    btn.title = "To'lovlar yo'q";
+  } else if(masterState === 'confirmed'){
+    btn.classList.add('confirmed');
+    btn.textContent = '✓';
+    btn.title = 'Tasdiqlangan';
+  } else {
+    masterState = 'armed';
+    btn.classList.add('armed');
+    btn.textContent = '✕';
+    btn.title = "Barchasini o'chirish";
+  }
+
+  // Qatorlar render qilish (✕ larni ko'rsatish/yashirish uchun)
+  renderPayments();
+}
+
+function onMasterToggle(){
+  if(masterState === 'empty') return;
+  if(masterState === 'armed'){
+    // ✕ → ✓ : barcha qatorlarda ✕ ni ko'rsatish
+    masterState = 'confirmed';
+    updateMasterToggle();
+  } else if(masterState === 'confirmed'){
+    // ✓ → ✕ : barcha qatorlardan ✕ ni olib tashlash
+    masterState = 'armed';
+    updateMasterToggle();
+  }
+}
 
 /* ===================== 1-BO'LIM BLOKLASH ===================== */
 function setSection1Locked(locked){
@@ -474,9 +543,11 @@ function addPayment(){
   document.getElementById('payTotal').value = '0.00';
   document.getElementById('payPrincipal').value = '0.00';
   document.getElementById('payInterest').value = '0.00';
+  masterState = 'armed'; // yangi to'lov qo'shilganda yana ✕ holatiga qaytadi
   recalculate();
 }
-function clearPayments(){ payments = []; recalculate(); }
+
+function clearPayments(){ payments = []; masterState = 'empty'; recalculate(); }
 function removePayment(i){ payments.splice(i,1); recalculate(); }
 
 function renderPayments(){
@@ -484,6 +555,10 @@ function renderPayments(){
   tb.innerHTML = '';
   payments.forEach((p,i)=>{
     const tr = document.createElement('tr');
+    // Qatorlarda ✕ faqat masterState === 'confirmed' bo'lganda
+    const xCell = masterState === 'confirmed'
+      ? `<td class="center"><button class="row-x" onclick="removePayment(${i})" title="O'chirish">✕</button></td>`
+      : `<td class="center"></td>`;
     tr.innerHTML = `
       <td>${p.date}</td>
       <td><span class="tag ${p.kind==='total'?'tag-blue':'tag-green'}">${p.kind==='total'?'Umumiy':'Bo\'lingan'}</span></td>
@@ -491,9 +566,33 @@ function renderPayments(){
       <td>${fmt(p.principal)}</td>
       <td>${fmt(p.interest)}</td>
       <td class="center">—</td>
-      <td class="center"><button class="btn-danger" style="padding:4px 10px;font-size:12px" onclick="removePayment(${i})">✕</button></td>`;
+      ${xCell}`;
     tb.appendChild(tr);
   });
+  // Master tugma holatini yangilash
+  updateMasterToggleVisualOnly();
+}
+
+/* Faqat vizual qismini yangilash (qayta render qilmasdan) */
+function updateMasterToggleVisualOnly(){
+  const btn = document.getElementById('masterToggle');
+  btn.classList.remove('empty', 'armed', 'confirmed');
+  btn.disabled = false;
+
+  if(payments.length === 0){
+    btn.classList.add('empty');
+    btn.textContent = '✕';
+    btn.disabled = true;
+    btn.title = "To'lovlar yo'q";
+  } else if(masterState === 'confirmed'){
+    btn.classList.add('confirmed');
+    btn.textContent = '✓';
+    btn.title = 'Tasdiqlangan';
+  } else {
+    btn.classList.add('armed');
+    btn.textContent = '✕';
+    btn.title = "Barchasini o'chirish";
+  }
 }
 
 /* ===================== ASOSIY HISOBLASH ===================== */
@@ -615,113 +714,4 @@ function buildRealSchedule(P){
     const isOverdue = today > periodEnd && balance > 0.01;
     let penalty = 0;
     if(isOverdue && penaltyRate > 0){
-      const overdueDays = daysBetween(periodEnd, today);
-      penalty = balance * (penaltyRate/100) * overdueDays;
-      penaltyDebt += penalty;
-      totalPenalty += penalty;
-    }
-
-    rows.push({
-      n: i, date: periodEnd,
-      plannedPayment: plannedPrincipal + plannedInterest,
-      plannedPrincipal, plannedInterest,
-      paidPrincipal, paidInterest, paidPenalty,
-      penalty, balance, overdue: isOverdue, today
-    });
-    totalInterest += plannedInterest;
-    totalPrincipal += plannedPrincipal;
-    lastDate = periodEnd;
-    i++;
-    if(balance <= 0.01) break;
-    if(i > term + 600) break;
-  }
-  return { rows, totalInterest, totalPrincipal, totalPenalty, balance };
-}
-
-/* ===================== RENDER ===================== */
-function recalculate(){
-  const P = getParams();
-  document.getElementById('todayLabel').textContent = document.getElementById('todayDate').value;
-
-  const base = buildBaseSchedule(P);
-  const real = buildRealSchedule(P);
-
-  const tb = document.getElementById('scheduleBody');
-  tb.innerHTML = '';
-  base.forEach((r, idx) => {
-    const rr = real.rows[idx];
-    const isPaid = rr && rr.paidPrincipal + rr.paidInterest > 0;
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${r.n}</td>
-      <td>${toISO(r.date)}</td>
-      <td>${fmt(r.payment)}</td>
-      <td>${fmt(r.principal)}</td>
-      <td>${fmt(r.interest)}</td>
-      <td>${fmt(r.balance)}</td>
-      <td class="center">${isPaid ? '<span class="tag tag-green">To\'langan</span>' : (rr && rr.overdue ? '<span class="tag tag-red">Muddati o\'tgan</span>' : '<span class="tag tag-blue">Kutilmoqda</span>')}</td>`;
-    tb.appendChild(tr);
-  });
-
-  const totalPaid = payments.reduce((s,p)=>s+p.total,0);
-  const remaining = real.balance;
-  const totalPenalty = real.totalPenalty;
-
-  const summary = document.getElementById('summary');
-  summary.innerHTML = `
-    <div class="stat"><div class="label">Bank</div><div class="value" style="font-size:15px">${P.bankName}</div></div>
-    <div class="stat"><div class="label">Shartnoma raqami</div><div class="value" style="font-size:15px">${P.contractNo}</div></div>
-    <div class="stat"><div class="label">Kredit summasi</div><div class="value">${fmt(P.loan)}</div></div>
-    <div class="stat"><div class="label">Boshlang'ich to'lov</div><div class="value">${fmt(P.down)}</div></div>
-    <div class="stat"><div class="label">Jami to'langan</div><div class="value">${fmt(totalPaid)}</div></div>
-    <div class="stat ok"><div class="label">Qolgan asosiy qarz</div><div class="value">${fmt(remaining)}</div></div>
-    <div class="stat warn"><div class="label">Hisoblangan jarima/penya</div><div class="value">${fmt(totalPenalty)}</div></div>
-    <div class="stat"><div class="label">Grafik bo'yicha jami foiz</div><div class="value">${fmt(real.totalInterest)}</div></div>
-    <div class="stat"><div class="label">So'ndirish sanasi</div><div class="value" style="font-size:15px">${toISO(P.endDate)}</div></div>
-    <div class="stat"><div class="label">To'lovlar soni</div><div class="value">${payments.length}</div></div>
-  `;
-
-  renderPayments();
-  drawChart(base, real);
-}
-
-function drawChart(base, real){
-  const ctx = document.getElementById('chart').getContext('2d');
-  if(chartRef) chartRef.destroy();
-  const labels = base.map(r => r.n);
-  const balances = base.map(r => r.balance);
-  const paidBalances = real.rows.map(r => r.balance);
-  chartRef = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        { label: 'Asosiy grafik qoldiq', data: balances, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.1)', fill: true, tension: .25, pointRadius: 0 },
-        { label: 'Real qoldiq (to\'lovlar bilan)', data: paidBalances, borderColor: '#059669', backgroundColor: 'rgba(5,150,105,.1)', fill: true, tension: .25, pointRadius: 0 }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'top' } },
-      scales: {
-        x: { title: { display: true, text: 'Oy' } },
-        y: { title: { display: true, text: 'Qoldiq' }, ticks: { callback: v => fmt(v) } }
-      }
-    }
-  });
-}
-
-/* Boshlang'ich */
-window.addEventListener('load', () => {
-  document.getElementById('startDate').value = todayISO();
-  document.getElementById('todayDate').value = todayISO();
-  document.getElementById('payDate').value = todayISO();
-  document.getElementById('weekendRule').addEventListener('change', updateEndDatePreview);
-  document.getElementById('endDate').addEventListener('change', updateEndDatePreview);
-  updateEndDatePreview();
-  setSection1Locked(false);
-  recalculate();
-});
-</script>
-</body>
-</html>
+      const

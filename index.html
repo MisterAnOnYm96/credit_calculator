@@ -14,7 +14,6 @@
   label { display: block; font-size: 13px; margin-bottom: 4px; color: #374151; font-weight: 600; }
   input, select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
   input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
-  /* Spin (strelka) olib tashlash */
   input[type=number]::-webkit-outer-spin-button,
   input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   input[type=number] { -moz-appearance: textfield; }
@@ -59,25 +58,25 @@
         <input type="text" id="contractNo" placeholder="Masalan: IP-2024-001">
       </div>
       <div>
-        <label>Uy narxi (so'm)</label>
+        <label>Uy narxi</label>
         <input type="text" id="housePrice" value="300 000 000.00" onblur="formatMoneyInput(this)">
       </div>
       <div>
-        <label>Boshlang'ich to'lov — summa (so'm)</label>
+        <label>Boshlang'ich to'lov</label>
         <input type="text" id="downAmount" value="60 000 000.00"
                onblur="syncDownFromAmount()">
       </div>
       <div>
-        <label>Boshlang'ich to'lov — foiz (%)</label>
+        <label>Boshlang'ich foiz</label>
         <input type="text" id="downPercent" value="20.00"
                onblur="syncDownFromPercent()">
       </div>
       <div>
-        <label>Yillik foiz stavkasi (%) — maks 100.00</label>
+        <label>Yillik foiz stavkasi, maks 100.00</label>
         <input type="text" id="rate" value="18.00" onblur="formatPercent(this, 100)">
       </div>
       <div>
-        <label>Muddat (oy) — maks 240</label>
+        <label>Muddat, maks 240 oy</label>
         <input type="text" id="termMonths" value="120" onblur="formatTerm(this)">
       </div>
       <div>
@@ -92,11 +91,11 @@
         <input type="date" id="startDate">
       </div>
       <div>
-        <label>Jarima/penya (kunlik %)</label>
+        <label>Jarima, kunlik %</label>
         <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)">
       </div>
       <div>
-        <label>Muddati o'tgan oshirilgan stavka (%)</label>
+        <label>Muddati o'tgan oshirilgan stavka, %</label>
         <input type="text" id="overdueRate" value="18.00" onblur="formatPercent(this, 100)">
       </div>
     </div>
@@ -111,7 +110,7 @@
     <h2>2. To'lovlarni kiritish</h2>
     <div class="grid">
       <div>
-        <label>Amaldagi sana (bugun)</label>
+        <label>Amaldagi sana</label>
         <input type="date" id="todayDate">
       </div>
       <div>
@@ -126,15 +125,15 @@
         </select>
       </div>
       <div id="totalWrap">
-        <label>To'lov summasi (so'm)</label>
+        <label>To'lov summasi</label>
         <input type="text" id="payTotal" value="0.00" onblur="formatMoneyInput(this)">
       </div>
       <div id="principalWrap" style="display:none">
-        <label>Asosiy qarz ulushi (so'm)</label>
+        <label>Asosiy qarz ulushi</label>
         <input type="text" id="payPrincipal" value="0.00" onblur="formatMoneyInput(this)">
       </div>
       <div id="interestWrap" style="display:none">
-        <label>Foiz ulushi (so'm)</label>
+        <label>Foiz ulushi</label>
         <input type="text" id="payInterest" value="0.00" onblur="formatMoneyInput(this)">
       </div>
       <div class="flex-end">
@@ -191,7 +190,6 @@ const dayMs = 86400000;
 const daysBetween = (a,b) => Math.max(0, Math.round((b-a)/dayMs));
 const addMonths = (d, m) => { const x = new Date(d); const day = x.getDate(); x.setMonth(x.getMonth()+m); if(x.getDate()<day) x.setDate(0); return x; };
 
-/* Raqamni 1 234 567.00 ko'rinishida formatlash */
 function fmt(n) {
   if (isNaN(n)) n = 0;
   const parts = Number(n).toFixed(2).split('.');
@@ -199,7 +197,6 @@ function fmt(n) {
   return parts.join('.');
 }
 
-/* "1 234 567.00" matnini raqamga aylantirish */
 function parseMoney(str) {
   if (!str) return 0;
   const clean = String(str).replace(/\s/g, '').replace(',', '.');
@@ -207,12 +204,10 @@ function parseMoney(str) {
   return isNaN(v) ? 0 : v;
 }
 
-/* Inputda pul formatini saqlash */
 function formatMoneyInput(el) {
   el.value = fmt(parseMoney(el.value));
 }
 
-/* Foizni 0.00 formatda cheklash */
 function formatPercent(el, max) {
   let v = parseMoney(el.value);
   if (v < 0) v = 0;
@@ -220,7 +215,6 @@ function formatPercent(el, max) {
   el.value = v.toFixed(2);
 }
 
-/* Muddatni 240 bilan cheklash */
 function formatTerm(el) {
   let v = Math.round(parseMoney(el.value));
   if (isNaN(v) || v < 1) v = 1;
@@ -523,7 +517,7 @@ function drawChart(base, real){
       plugins: { legend: { position: 'top' } },
       scales: {
         x: { title: { display: true, text: 'Oy' } },
-        y: { title: { display: true, text: 'Qoldiq (so\'m)' }, ticks: { callback: v => fmt(v) } }
+        y: { title: { display: true, text: 'Qoldiq' }, ticks: { callback: v => fmt(v) } }
       }
     }
   });

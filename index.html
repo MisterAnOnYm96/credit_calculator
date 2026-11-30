@@ -13,7 +13,22 @@
     display: flex; align-items: center; justify-content: space-between;
     gap: 12px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; margin-bottom: 14px;
   }
-  .card-head h2 { margin: 0; color: #1e3a8a; font-size: 18px; }
+  .card-head h2 { margin: 0; color: #1e3a8a; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+
+  /* Yig'ish tugmasi */
+  .toggle-btn {
+    width: 26px; height: 26px; min-width: 26px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #e5e7eb; color: #1e3a8a;
+    border-radius: 6px; font-weight: 800; font-size: 16px;
+    padding: 0; line-height: 1;
+  }
+  .toggle-btn:hover { background: #d1d5db; }
+
+  /* Yig'ilgan holat */
+  .card.collapsed .card-head { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .card.collapsed .card-body { display: none; }
+
   .head-actions { display: flex; gap: 8px; align-items: center; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   label { display: block; font-size: 13px; margin-bottom: 4px; color: #374151; font-weight: 600; }
@@ -61,12 +76,15 @@
   <h1>🏦 Ipoteka Kredit Kalkulyatori</h1>
 
   <!-- 1. KREDIT MA'LUMOTLARI -->
-  <div class="card">
+  <div class="card" id="card1">
     <div class="card-head">
-      <h2>1. Kredit ma'lumotlari</h2>
+      <h2>
+        <button class="toggle-btn" id="tg1" onclick="toggleCard('card1','tg1')" title="Yig'ish/ochish">−</button>
+        1. Kredit ma'lumotlari
+      </h2>
       <div class="head-actions">
-        <select id="bankSelect" class="bank-select" title="Bankni tanlang">
-          <option value="">Bankni tanlang</option>
+        <select id="bankSelect" class="bank-select">
+          <option value="" selected disabled>Bankni tanlang</option>
           <option value="xalq">Xalq banki</option>
           <option value="sanoat">Sanoat qurilish banki</option>
           <option value="agrobank">Agrobank</option>
@@ -82,144 +100,164 @@
         <button class="btn-primary" id="btnCalc" onclick="calculateAndLock()">Hisoblash</button>
       </div>
     </div>
-    <div class="grid" id="section1">
-      <div>
-        <label>Shartnoma raqami</label>
-        <input type="text" id="contractNo" placeholder="Masalan: IP-2024-001">
-      </div>
-      <div>
-        <label>Uy narxi</label>
-        <input type="text" id="housePrice" value="300 000 000.00" onblur="formatMoneyInput(this)">
-      </div>
-      <div>
-        <label>Boshlang'ich to'lov</label>
-        <input type="text" id="downAmount" value="60 000 000.00"
-               onblur="syncDownFromAmount()">
-      </div>
-      <div>
-        <label>Boshlang'ich foiz</label>
-        <input type="text" id="downPercent" value="20.00"
-               onblur="syncDownFromPercent()">
-      </div>
-      <div>
-        <label>Yillik foiz stavkasi</label>
-        <input type="text" id="rate" value="18.00" onblur="formatPercent(this, 100)">
-      </div>
-      <div>
-        <label>Muddat</label>
-        <input type="text" id="termMonths" value="120" onblur="formatTerm(this)">
-      </div>
-      <div>
-        <label>To'lov turi</label>
-        <select id="payType">
-          <option value="annuity">Annuitet</option>
-          <option value="differential">Differensial</option>
-        </select>
-      </div>
-      <div>
-        <label>Kredit berilgan sana</label>
-        <input type="date" id="startDate" onchange="updateEndDatePreview()">
-      </div>
-
-      <!-- YANGI: So'ndirish sanasi + qoida -->
-      <div>
-        <label>Dam olish qoidasi</label>
-        <select id="weekendRule">
-          <option value="none">Dam olish kunlaridan qat'iy nazar</option>
-          <option value="nearest">Eng yaqin ish kuniga</option>
-          <option value="before">Oldingi ish kuniga</option>
-          <option value="after">Keyingi ish kuniga</option>
-        </select>
-      </div>
-      <div>
-        <label>Kreditni so'ndirish sanasi</label>
-        <input type="date" id="endDate">
-        <p class="muted" id="endDateHint" style="margin:4px 0 0 0"></p>
-      </div>
-
-      <div>
-        <label>Jarima</label>
-        <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)">
-      </div>
-      <div>
-        <label>Oshirilgan foiz stavka</label>
-        <input type="text" id="overdueRate" value="18.00" onblur="formatPercent(this, 100)">
+    <div class="card-body">
+      <div class="grid" id="section1">
+        <div>
+          <label>Shartnoma raqami</label>
+          <input type="text" id="contractNo" placeholder="Masalan: IP-2024-001">
+        </div>
+        <div>
+          <label>Uy narxi</label>
+          <input type="text" id="housePrice" value="300 000 000.00" onblur="formatMoneyInput(this)">
+        </div>
+        <div>
+          <label>Boshlang'ich to'lov</label>
+          <input type="text" id="downAmount" value="60 000 000.00"
+                 onblur="syncDownFromAmount()">
+        </div>
+        <div>
+          <label>Boshlang'ich foiz</label>
+          <input type="text" id="downPercent" value="20.00"
+                 onblur="syncDownFromPercent()">
+        </div>
+        <div>
+          <label>Yillik foiz stavkasi</label>
+          <input type="text" id="rate" value="18.00" onblur="formatPercent(this, 100)">
+        </div>
+        <div>
+          <label>Muddat</label>
+          <input type="text" id="termMonths" value="120" onblur="formatTerm(this)">
+        </div>
+        <div>
+          <label>To'lov turi</label>
+          <select id="payType">
+            <option value="annuity">Annuitet</option>
+            <option value="differential">Differensial</option>
+          </select>
+        </div>
+        <div>
+          <label>Kredit berilgan sana</label>
+          <input type="date" id="startDate" onchange="updateEndDatePreview()">
+        </div>
+        <div>
+          <label>Dam olish qoidasi</label>
+          <select id="weekendRule">
+            <option value="none">Dam olish kunlarida</option>
+            <option value="nearest">Eng yaqin ish kuniga</option>
+            <option value="before">Oldingi ish kuniga</option>
+            <option value="after">Keyingi ish kuniga</option>
+          </select>
+        </div>
+        <div>
+          <label>Kreditni so'ndirish sanasi</label>
+          <input type="date" id="endDate">
+          <p class="muted" id="endDateHint" style="margin:4px 0 0 0"></p>
+        </div>
+        <div>
+          <label>Jarima</label>
+          <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)">
+        </div>
+        <div>
+          <label>Oshirilgan foiz stavka</label>
+          <input type="text" id="overdueRate" value="18.00" onblur="formatPercent(this, 100)">
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 2. TO'LOVLAR -->
-  <div class="card">
-    <h2 style="margin-top:0;color:#1e3a8a;font-size:18px;border-bottom:2px solid #e5e7eb;padding-bottom:8px;margin-bottom:14px">2. To'lovlarni kiritish</h2>
-    <div class="grid">
-      <div>
-        <label>Amaldagi sana</label>
-        <input type="date" id="todayDate">
-      </div>
-      <div>
-        <label>To'lov sanasi</label>
-        <input type="date" id="payDate">
-      </div>
-      <div>
-        <label>To'lov turi</label>
-        <select id="payKind" onchange="togglePayKind()">
-          <option value="total">Umumiy summa</option>
-          <option value="split">Asosiy qarz + foiz</option>
-        </select>
-      </div>
-      <div id="totalWrap">
-        <label>To'lov summasi</label>
-        <input type="text" id="payTotal" value="0.00" onblur="formatMoneyInput(this)">
-      </div>
-      <div id="principalWrap" style="display:none">
-        <label>Asosiy qarz ulushi</label>
-        <input type="text" id="payPrincipal" value="0.00" onblur="formatMoneyInput(this)">
-      </div>
-      <div id="interestWrap" style="display:none">
-        <label>Foiz ulushi</label>
-        <input type="text" id="payInterest" value="0.00" onblur="formatMoneyInput(this)">
-      </div>
-      <div class="flex-end">
-        <button class="btn-success" style="width:100%" onclick="addPayment()">To'lov qo'shish</button>
-      </div>
+  <div class="card" id="card2">
+    <div class="card-head">
+      <h2>
+        <button class="toggle-btn" id="tg2" onclick="toggleCard('card2','tg2')" title="Yig'ish/ochish">−</button>
+        2. To'lovlarni kiritish
+      </h2>
     </div>
+    <div class="card-body">
+      <div class="grid">
+        <div>
+          <label>Amaldagi sana</label>
+          <input type="date" id="todayDate">
+        </div>
+        <div>
+          <label>To'lov sanasi</label>
+          <input type="date" id="payDate">
+        </div>
+        <div>
+          <label>To'lov turi</label>
+          <select id="payKind" onchange="togglePayKind()">
+            <option value="total">Umumiy summa</option>
+            <option value="split">Asosiy qarz + foiz</option>
+          </select>
+        </div>
+        <div id="totalWrap">
+          <label>To'lov summasi</label>
+          <input type="text" id="payTotal" value="0.00" onblur="formatMoneyInput(this)">
+        </div>
+        <div id="principalWrap" style="display:none">
+          <label>Asosiy qarz ulushi</label>
+          <input type="text" id="payPrincipal" value="0.00" onblur="formatMoneyInput(this)">
+        </div>
+        <div id="interestWrap" style="display:none">
+          <label>Foiz ulushi</label>
+          <input type="text" id="payInterest" value="0.00" onblur="formatMoneyInput(this)">
+        </div>
+        <div class="flex-end">
+          <button class="btn-success" style="width:100%" onclick="addPayment()">To'lov qo'shish</button>
+        </div>
+      </div>
 
-    <div class="scroll" style="margin-top:14px">
-      <table id="payTable">
-        <thead>
-          <tr>
-            <th>Sana</th><th>Turi</th><th>Summa</th><th>Asosiy qarz</th><th>Foiz</th><th>Jarima</th><th></th>
-          </tr>
-        </thead>
-        <tbody id="payBody"></tbody>
-      </table>
-    </div>
-    <div class="row-actions">
-      <button class="btn-danger" onclick="clearPayments()">Barcha to'lovlarni o'chirish</button>
+      <div class="scroll" style="margin-top:14px">
+        <table id="payTable">
+          <thead>
+            <tr>
+              <th>Sana</th><th>Turi</th><th>Summa</th><th>Asosiy qarz</th><th>Foiz</th><th>Jarima</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="payBody"></tbody>
+        </table>
+      </div>
+      <div class="row-actions">
+        <button class="btn-danger" onclick="clearPayments()">Barcha to'lovlarni o'chirish</button>
+      </div>
     </div>
   </div>
 
-  <!-- 3. NATIJA -->
-  <div class="card">
-    <h2 style="margin-top:0;color:#1e3a8a;font-size:18px;border-bottom:2px solid #e5e7eb;padding-bottom:8px;margin-bottom:14px">3. Hisob-kitob natijalari (amaldagi sana: <span id="todayLabel">—</span>)</h2>
-    <div class="summary" id="summary"></div>
-    <div class="chart-wrap" style="margin-top:16px">
-      <canvas id="chart"></canvas>
+  <!-- 3. GRAFIK JADVAL (avval 4 edi) -->
+  <div class="card" id="card3">
+    <div class="card-head">
+      <h2>
+        <button class="toggle-btn" id="tg3" onclick="toggleCard('card3','tg3')" title="Yig'ish/ochish">−</button>
+        3. To'lov grafigi (jadval)
+      </h2>
+    </div>
+    <div class="card-body">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Sana</th><th>To'lov</th><th>Asosiy qarz</th><th>Foiz</th><th>Qoldiq</th><th>Holat</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
-  <!-- 4. GRAFIK JADVAL -->
-  <div class="card">
-    <h2 style="margin-top:0;color:#1e3a8a;font-size:18px;border-bottom:2px solid #e5e7eb;padding-bottom:8px;margin-bottom:14px">4. To'lov grafigi (jadval)</h2>
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th><th>Sana</th><th>To'lov</th><th>Asosiy qarz</th><th>Foiz</th><th>Qoldiq</th><th>Holat</th>
-          </tr>
-        </thead>
-        <tbody id="scheduleBody"></tbody>
-      </table>
+  <!-- 4. NATIJA (avval 3 edi) -->
+  <div class="card" id="card4">
+    <div class="card-head">
+      <h2>
+        <button class="toggle-btn" id="tg4" onclick="toggleCard('card4','tg4')" title="Yig'ish/ochish">−</button>
+        4. Hisob-kitob natijalari (amaldagi sana: <span id="todayLabel">—</span>)
+      </h2>
+    </div>
+    <div class="card-body">
+      <div class="summary" id="summary"></div>
+      <div class="chart-wrap" style="margin-top:16px">
+        <canvas id="chart"></canvas>
+      </div>
     </div>
   </div>
 </div>
@@ -262,46 +300,47 @@ function formatTerm(el) {
   el.value = v;
 }
 
+/* ===================== BO'LIMNI YIG'ISH ===================== */
+function toggleCard(cardId, btnId){
+  const card = document.getElementById(cardId);
+  const btn = document.getElementById(btnId);
+  const collapsed = card.classList.toggle('collapsed');
+  btn.textContent = collapsed ? '+' : '−';
+  btn.title = collapsed ? 'Ochish' : "Yig'ish";
+}
+
 /* ===================== DAM OLISH QOIDASI ===================== */
 function isWeekend(d){
-  const day = d.getDay(); // 0=Yak, 6=Shan
+  const day = d.getDay();
   return day === 0 || day === 6;
 }
 function adjustByWeekendRule(date, rule){
   if(rule === 'none') return new Date(date);
   const d = new Date(date);
   if(!isWeekend(d)) return d;
-
   if(rule === 'nearest'){
-    // Shanba (6): bir kun oldin — Juma (5)
-    // Yakshanba (0): bir kun keyin — Dushanba (1)
     if(d.getDay() === 6) { d.setDate(d.getDate() - 1); return d; }
     if(d.getDay() === 0) { d.setDate(d.getDate() + 1); return d; }
   }
   if(rule === 'before'){
-    // Oldingi ish kuniga: shanba ham yakshanba ham → juma
     while(isWeekend(d)) d.setDate(d.getDate() - 1);
     return d;
   }
   if(rule === 'after'){
-    // Keyingi ish kuniga: shanba ham yakshanba ham → dushanba
     while(isWeekend(d)) d.setDate(d.getDate() + 1);
     return d;
   }
   return d;
 }
 
-/* Foydalanuvchi kiritgan sanani qoida asosida tuzatish */
 function updateEndDatePreview(){
   const rule = document.getElementById('weekendRule').value;
   const startStr = document.getElementById('startDate').value;
   const endInp = document.getElementById('endDate');
   const hint = document.getElementById('endDateHint');
-
   if(!startStr) return;
 
   if(!endInp.value){
-    // Standart: kredit berilgan sana + muddat oy
     const term = Math.round(parseMoney(document.getElementById('termMonths').value)) || 120;
     const startD = new Date(startStr);
     const calcEnd = addMonths(startD, term);
@@ -311,10 +350,7 @@ function updateEndDatePreview(){
   const rawEnd = new Date(endInp.value);
   const adjusted = adjustByWeekendRule(rawEnd, rule);
   const changed = rawEnd.getTime() !== adjusted.getTime();
-
-  hint.textContent = changed
-    ? `Qoida bo'yicha tuzatilgan: ${toISO(adjusted)}`
-    : '';
+  hint.textContent = changed ? `Qoida bo'yicha tuzatilgan: ${toISO(adjusted)}` : '';
 }
 
 /* ===================== HOLAT ===================== */
@@ -352,10 +388,7 @@ function calculateAndLock(){
   recalculate();
   setSection1Locked(true);
 }
-
-function enableEdit(){
-  setSection1Locked(false);
-}
+function enableEdit(){ setSection1Locked(false); }
 
 /* ===================== BOSHLANG'ICH TO'LOV SYNC ===================== */
 function syncDownFromAmount(){
@@ -444,7 +477,7 @@ function getParams(){
   const today = new Date(document.getElementById('todayDate').value);
   const contractNo = document.getElementById('contractNo').value || '—';
   const bankSel = document.getElementById('bankSelect');
-  const bankName = bankSel.selectedOptions[0]?.textContent || '—';
+  const bankName = bankSel.value ? (bankSel.selectedOptions[0]?.textContent || '—') : '—';
   const weekendRule = document.getElementById('weekendRule').value;
 
   const endInp = document.getElementById('endDate');
@@ -486,7 +519,7 @@ function buildBaseSchedule(P){
 }
 
 function buildRealSchedule(P){
-  const { loan, rate, term, payType, startDate, penaltyRate, overdueRate, today } = P;
+  const { loan, rate, term, payType, startDate, penaltyRate, today } = P;
   const monthlyRate = rate / 100 / 12;
   if(term <= 0 || loan <= 0) return { rows: [], totalInterest:0, totalPrincipal:0, totalPenalty:0, balance:0 };
 
@@ -636,26 +669,4 @@ function drawChart(base, real){
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'top' } },
-      scales: {
-        x: { title: { display: true, text: 'Oy' } },
-        y: { title: { display: true, text: 'Qoldiq' }, ticks: { callback: v => fmt(v) } }
-      }
-    }
-  });
-}
-
-/* Boshlang'ich */
-window.addEventListener('load', () => {
-  document.getElementById('startDate').value = todayISO();
-  document.getElementById('todayDate').value = todayISO();
-  document.getElementById('payDate').value = todayISO();
-  document.getElementById('weekendRule').addEventListener('change', updateEndDatePreview);
-  document.getElementById('endDate').addEventListener('change', updateEndDatePreview);
-  updateEndDatePreview();
-  setSection1Locked(false);
-  recalculate();
-});
-</script>
-</body>
-</html>
+      plugins: { legend: {

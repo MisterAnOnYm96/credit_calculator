@@ -72,11 +72,11 @@
                onblur="syncDownFromPercent()">
       </div>
       <div>
-        <label>Yillik foiz stavkasi, maks 100.00</label>
+        <label>Yillik foiz stavkasi</label>
         <input type="text" id="rate" value="18.00" onblur="formatPercent(this, 100)">
       </div>
       <div>
-        <label>Muddat, maks 240 oy</label>
+        <label>Muddat</label>
         <input type="text" id="termMonths" value="120" onblur="formatTerm(this)">
       </div>
       <div>
@@ -91,18 +91,17 @@
         <input type="date" id="startDate">
       </div>
       <div>
-        <label>Jarima, kunlik %</label>
+        <label>Jarima</label>
         <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)">
       </div>
       <div>
-        <label>Muddati o'tgan oshirilgan stavka, %</label>
+        <label>Oshirilgan foiz stavka</label>
         <input type="text" id="overdueRate" value="18.00" onblur="formatPercent(this, 100)">
       </div>
     </div>
     <div class="row-actions">
-      <button class="btn-primary" onclick="recalculate()">🔄 Hisoblash</button>
+      <button class="btn-primary" onclick="recalculate()">Hisoblash</button>
     </div>
-    <p class="muted" style="margin-top:10px">Boshlang'ich to'lov: summa yoki foiz — biri yozilganda ikkinchisi avtomatik hisoblanadi.</p>
   </div>
 
   <!-- 2. TO'LOVLAR -->
@@ -137,10 +136,9 @@
         <input type="text" id="payInterest" value="0.00" onblur="formatMoneyInput(this)">
       </div>
       <div class="flex-end">
-        <button class="btn-success" style="width:100%" onclick="addPayment()">➕ To'lov qo'shish</button>
+        <button class="btn-success" style="width:100%" onclick="addPayment()">To'lov qo'shish</button>
       </div>
     </div>
-    <p class="muted" style="margin-top:8px">"Umumiy summa" tanlansa: avval o'sha sanagacha hisoblangan foizlar qoplanadi, qolgan qism asosiy qarzdan kamayadi.</p>
 
     <div class="scroll" style="margin-top:14px">
       <table id="payTable">
@@ -153,7 +151,7 @@
       </table>
     </div>
     <div class="row-actions">
-      <button class="btn-danger" onclick="clearPayments()">🗑 Barcha to'lovlarni o'chirish</button>
+      <button class="btn-danger" onclick="clearPayments()">Barcha to'lovlarni o'chirish</button>
     </div>
   </div>
 

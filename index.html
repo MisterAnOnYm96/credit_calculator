@@ -9,15 +9,12 @@
   h1 { text-align: left; color: #1e3a8a; margin: 0 0 20px 0; }
   .container { max-width: 1200px; margin: auto; display: grid; gap: 20px; }
   .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-
-  /* Karta sarlavhasi + tugmalar */
   .card-head {
     display: flex; align-items: center; justify-content: space-between;
     gap: 12px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; margin-bottom: 14px;
   }
   .card-head h2 { margin: 0; color: #1e3a8a; font-size: 18px; }
-  .head-actions { display: flex; gap: 8px; }
-
+  .head-actions { display: flex; gap: 8px; align-items: center; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   label { display: block; font-size: 13px; margin-bottom: 4px; color: #374151; font-weight: 600; }
   input, select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
@@ -25,13 +22,10 @@
   input[type=number]::-webkit-outer-spin-button,
   input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   input[type=number] { -moz-appearance: textfield; }
-
-  /* Bloklangan maydonlar */
   .locked input, .locked select {
     background: #f3f4f6; color: #6b7280; cursor: not-allowed;
     pointer-events: none;
   }
-
   button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; transition: .15s; }
   .btn-primary { background: #2563eb; color: #fff; }
   .btn-primary:hover { background: #1d4ed8; }
@@ -40,7 +34,7 @@
   .btn-danger { background: #dc2626; color: #fff; }
   .btn-danger:hover { background: #b91c1c; }
   button:disabled { opacity: .45; cursor: not-allowed; }
-
+  .bank-select { min-width: 180px; padding: 9px 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: right; }
   th { background: #f3f4f6; text-align: center; font-weight: 700; }
@@ -71,6 +65,19 @@
     <div class="card-head">
       <h2>1. Kredit ma'lumotlari</h2>
       <div class="head-actions">
+        <select id="bankSelect" class="bank-select" title="Bankni tanlang">
+          <option value="">Bankni tanlang</option>
+          <option value="xalq">Xalq banki</option>
+          <option value="sanoat">Sanoat qurilish banki</option>
+          <option value="agrobank">Agrobank</option>
+          <option value="ipoteka">Ipoteka bank</option>
+          <option value="uzprom">Uzpromstroybank</option>
+          <option value="asaka">Asakabank</option>
+          <option value="kapital">Kapitalbank</option>
+          <option value="hamkor">Hamkorbank</option>
+          <option value="trast">Trastbank</option>
+          <option value="orient">Orient Finans bank</option>
+        </select>
         <button class="btn-success" id="btnEdit" onclick="enableEdit()" disabled>O'zgartirish</button>
         <button class="btn-primary" id="btnCalc" onclick="calculateAndLock()">Hisoblash</button>
       </div>
@@ -111,8 +118,25 @@
       </div>
       <div>
         <label>Kredit berilgan sana</label>
-        <input type="date" id="startDate">
+        <input type="date" id="startDate" onchange="updateEndDatePreview()">
       </div>
+
+      <!-- YANGI: So'ndirish sanasi + qoida -->
+      <div>
+        <label>Dam olish qoidasi</label>
+        <select id="weekendRule">
+          <option value="none">Dam olish kunlaridan qat'iy nazar</option>
+          <option value="nearest">Eng yaqin ish kuniga</option>
+          <option value="before">Oldingi ish kuniga</option>
+          <option value="after">Keyingi ish kuniga</option>
+        </select>
+      </div>
+      <div>
+        <label>Kreditni so'ndirish sanasi</label>
+        <input type="date" id="endDate">
+        <p class="muted" id="endDateHint" style="margin:4px 0 0 0"></p>
+      </div>
+
       <div>
         <label>Jarima</label>
         <input type="text" id="penaltyRate" value="0.10" onblur="formatPercent(this, 100)">
@@ -207,6 +231,10 @@ const todayISO = () => new Date().toISOString().slice(0,10);
 const dayMs = 86400000;
 const daysBetween = (a,b) => Math.max(0, Math.round((b-a)/dayMs));
 const addMonths = (d, m) => { const x = new Date(d); const day = x.getDate(); x.setMonth(x.getMonth()+m); if(x.getDate()<day) x.setDate(0); return x; };
+const toISO = d => {
+  const x = new Date(d);
+  return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
+};
 
 function fmt(n) {
   if (isNaN(n)) n = 0;
@@ -214,25 +242,19 @@ function fmt(n) {
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return parts.join('.');
 }
-
 function parseMoney(str) {
   if (!str) return 0;
   const clean = String(str).replace(/\s/g, '').replace(',', '.');
   const v = parseFloat(clean);
   return isNaN(v) ? 0 : v;
 }
-
-function formatMoneyInput(el) {
-  el.value = fmt(parseMoney(el.value));
-}
-
+function formatMoneyInput(el) { el.value = fmt(parseMoney(el.value)); }
 function formatPercent(el, max) {
   let v = parseMoney(el.value);
   if (v < 0) v = 0;
   if (max && v > max) v = max;
   el.value = v.toFixed(2);
 }
-
 function formatTerm(el) {
   let v = Math.round(parseMoney(el.value));
   if (isNaN(v) || v < 1) v = 1;
@@ -240,10 +262,65 @@ function formatTerm(el) {
   el.value = v;
 }
 
+/* ===================== DAM OLISH QOIDASI ===================== */
+function isWeekend(d){
+  const day = d.getDay(); // 0=Yak, 6=Shan
+  return day === 0 || day === 6;
+}
+function adjustByWeekendRule(date, rule){
+  if(rule === 'none') return new Date(date);
+  const d = new Date(date);
+  if(!isWeekend(d)) return d;
+
+  if(rule === 'nearest'){
+    // Shanba (6): bir kun oldin — Juma (5)
+    // Yakshanba (0): bir kun keyin — Dushanba (1)
+    if(d.getDay() === 6) { d.setDate(d.getDate() - 1); return d; }
+    if(d.getDay() === 0) { d.setDate(d.getDate() + 1); return d; }
+  }
+  if(rule === 'before'){
+    // Oldingi ish kuniga: shanba ham yakshanba ham → juma
+    while(isWeekend(d)) d.setDate(d.getDate() - 1);
+    return d;
+  }
+  if(rule === 'after'){
+    // Keyingi ish kuniga: shanba ham yakshanba ham → dushanba
+    while(isWeekend(d)) d.setDate(d.getDate() + 1);
+    return d;
+  }
+  return d;
+}
+
+/* Foydalanuvchi kiritgan sanani qoida asosida tuzatish */
+function updateEndDatePreview(){
+  const rule = document.getElementById('weekendRule').value;
+  const startStr = document.getElementById('startDate').value;
+  const endInp = document.getElementById('endDate');
+  const hint = document.getElementById('endDateHint');
+
+  if(!startStr) return;
+
+  if(!endInp.value){
+    // Standart: kredit berilgan sana + muddat oy
+    const term = Math.round(parseMoney(document.getElementById('termMonths').value)) || 120;
+    const startD = new Date(startStr);
+    const calcEnd = addMonths(startD, term);
+    endInp.value = toISO(calcEnd);
+  }
+
+  const rawEnd = new Date(endInp.value);
+  const adjusted = adjustByWeekendRule(rawEnd, rule);
+  const changed = rawEnd.getTime() !== adjusted.getTime();
+
+  hint.textContent = changed
+    ? `Qoida bo'yicha tuzatilgan: ${toISO(adjusted)}`
+    : '';
+}
+
 /* ===================== HOLAT ===================== */
 let payments = [];
 let chartRef = null;
-let isLocked = false; // 1-bo'lim bloklanganmi?
+let isLocked = false;
 
 /* ===================== 1-BO'LIM BLOKLASH ===================== */
 function setSection1Locked(locked){
@@ -253,21 +330,25 @@ function setSection1Locked(locked){
 
   const btnCalc = document.getElementById('btnCalc');
   const btnEdit = document.getElementById('btnEdit');
+  const bankSel = document.getElementById('bankSelect');
 
   if(locked){
-    // Hisoblash bosilgandan keyin: Hisoblash o'chiq, O'zgartirish aktiv
     btnCalc.disabled = true;
     btnEdit.disabled = false;
+    bankSel.disabled = true;
   } else {
-    // O'zgartirish bosilgandan keyin: O'zgartirish o'chiq, Hisoblash aktiv
     btnCalc.disabled = false;
     btnEdit.disabled = true;
+    bankSel.disabled = false;
   }
 }
 
 function calculateAndLock(){
-  // Hisoblash tugmasi faqat bloklanmagan holatda ishlaydi
   if(isLocked) return;
+  if(!document.getElementById('bankSelect').value){
+    alert('Iltimos, bankni tanlang');
+    return;
+  }
   recalculate();
   setSection1Locked(true);
 }
@@ -285,7 +366,6 @@ function syncDownFromAmount(){
   const percent = price > 0 ? (amount / price * 100) : 0;
   document.getElementById('downPercent').value = percent.toFixed(2);
 }
-
 function syncDownFromPercent(){
   if(isLocked) return;
   formatPercent(document.getElementById('downPercent'), 100);
@@ -330,13 +410,8 @@ function addPayment(){
   document.getElementById('payInterest').value = '0.00';
   recalculate();
 }
-
 function clearPayments(){ payments = []; recalculate(); }
-
-function removePayment(i){
-  payments.splice(i,1);
-  recalculate();
-}
+function removePayment(i){ payments.splice(i,1); recalculate(); }
 
 function renderPayments(){
   const tb = document.getElementById('payBody');
@@ -368,7 +443,16 @@ function getParams(){
   const overdueRate = parseMoney(document.getElementById('overdueRate').value);
   const today = new Date(document.getElementById('todayDate').value);
   const contractNo = document.getElementById('contractNo').value || '—';
-  return { contractNo, housePrice, down: downAmount, loan, rate, term, payType, startDate, penaltyRate, overdueRate, today };
+  const bankSel = document.getElementById('bankSelect');
+  const bankName = bankSel.selectedOptions[0]?.textContent || '—';
+  const weekendRule = document.getElementById('weekendRule').value;
+
+  const endInp = document.getElementById('endDate');
+  let endDate = endInp.value ? new Date(endInp.value) : addMonths(startDate, term);
+  endDate = adjustByWeekendRule(endDate, weekendRule);
+
+  return { contractNo, bankName, housePrice, down: downAmount, loan, rate, term, payType,
+           startDate, endDate, weekendRule, penaltyRate, overdueRate, today };
 }
 
 function buildBaseSchedule(P){
@@ -376,7 +460,6 @@ function buildBaseSchedule(P){
   const monthlyRate = rate / 100 / 12;
   const sch = [];
   if(term <= 0 || loan <= 0) return sch;
-
   if(payType === 'annuity'){
     let balance = loan;
     const ann = monthlyRate === 0 ? loan/term : loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -term));
@@ -405,7 +488,6 @@ function buildBaseSchedule(P){
 function buildRealSchedule(P){
   const { loan, rate, term, payType, startDate, penaltyRate, overdueRate, today } = P;
   const monthlyRate = rate / 100 / 12;
-
   if(term <= 0 || loan <= 0) return { rows: [], totalInterest:0, totalPrincipal:0, totalPenalty:0, balance:0 };
 
   const payQueue = [...payments].sort((a,b)=> new Date(a.date)-new Date(b.date));
@@ -417,10 +499,9 @@ function buildRealSchedule(P){
   let i = 1;
   const monthlyPrincipal = loan / term;
 
-  const interestForPeriod = (bal, from, to, isOverdue) => {
+  const interestForPeriod = (bal, from, to) => {
     const days = daysBetween(from, to);
-    const annual = isOverdue ? overdueRate : rate;
-    return bal * (annual/100) * (days/365);
+    return bal * (rate/100) * (days/365);
   };
 
   const maxIter = Math.max(term * 2, 24);
@@ -429,7 +510,6 @@ function buildRealSchedule(P){
     iter++;
     const periodEnd = addMonths(startDate, i);
     const periodStart = lastDate;
-
     const inPeriod = payQueue.filter(p => new Date(p.date) > periodStart && new Date(p.date) <= periodEnd);
 
     let plannedInterest = balance * monthlyRate;
@@ -451,7 +531,7 @@ function buildRealSchedule(P){
         balance = Math.max(0, balance - p.principal);
       } else {
         const upto = new Date(p.date);
-        const accrued = interestForPeriod(balance, periodStart, upto, false);
+        const accrued = interestForPeriod(balance, periodStart, upto);
         const payInt = Math.min(remaining, accrued);
         remaining -= payInt;
         paidInterest += payInt;
@@ -476,29 +556,19 @@ function buildRealSchedule(P){
     }
 
     rows.push({
-      n: i,
-      date: periodEnd,
+      n: i, date: periodEnd,
       plannedPayment: plannedPrincipal + plannedInterest,
-      plannedPrincipal,
-      plannedInterest,
-      paidPrincipal,
-      paidInterest,
-      paidPenalty,
-      penalty,
-      balance,
-      overdue: isOverdue,
-      today
+      plannedPrincipal, plannedInterest,
+      paidPrincipal, paidInterest, paidPenalty,
+      penalty, balance, overdue: isOverdue, today
     });
-
     totalInterest += plannedInterest;
     totalPrincipal += plannedPrincipal;
     lastDate = periodEnd;
     i++;
-
     if(balance <= 0.01) break;
     if(i > term + 600) break;
   }
-
   return { rows, totalInterest, totalPrincipal, totalPenalty, balance };
 }
 
@@ -518,7 +588,7 @@ function recalculate(){
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${r.n}</td>
-      <td>${r.date.toISOString().slice(0,10)}</td>
+      <td>${toISO(r.date)}</td>
       <td>${fmt(r.payment)}</td>
       <td>${fmt(r.principal)}</td>
       <td>${fmt(r.interest)}</td>
@@ -533,6 +603,7 @@ function recalculate(){
 
   const summary = document.getElementById('summary');
   summary.innerHTML = `
+    <div class="stat"><div class="label">Bank</div><div class="value" style="font-size:15px">${P.bankName}</div></div>
     <div class="stat"><div class="label">Shartnoma raqami</div><div class="value" style="font-size:15px">${P.contractNo}</div></div>
     <div class="stat"><div class="label">Kredit summasi</div><div class="value">${fmt(P.loan)}</div></div>
     <div class="stat"><div class="label">Boshlang'ich to'lov</div><div class="value">${fmt(P.down)}</div></div>
@@ -540,6 +611,7 @@ function recalculate(){
     <div class="stat ok"><div class="label">Qolgan asosiy qarz</div><div class="value">${fmt(remaining)}</div></div>
     <div class="stat warn"><div class="label">Hisoblangan jarima/penya</div><div class="value">${fmt(totalPenalty)}</div></div>
     <div class="stat"><div class="label">Grafik bo'yicha jami foiz</div><div class="value">${fmt(real.totalInterest)}</div></div>
+    <div class="stat"><div class="label">So'ndirish sanasi</div><div class="value" style="font-size:15px">${toISO(P.endDate)}</div></div>
     <div class="stat"><div class="label">To'lovlar soni</div><div class="value">${payments.length}</div></div>
   `;
 
@@ -550,11 +622,9 @@ function recalculate(){
 function drawChart(base, real){
   const ctx = document.getElementById('chart').getContext('2d');
   if(chartRef) chartRef.destroy();
-
   const labels = base.map(r => r.n);
   const balances = base.map(r => r.balance);
   const paidBalances = real.rows.map(r => r.balance);
-
   chartRef = new Chart(ctx, {
     type: 'line',
     data: {
@@ -575,12 +645,15 @@ function drawChart(base, real){
   });
 }
 
-/* Boshlang'ich holat: Hisoblash aktiv, O'zgartirish o'chiq */
+/* Boshlang'ich */
 window.addEventListener('load', () => {
   document.getElementById('startDate').value = todayISO();
   document.getElementById('todayDate').value = todayISO();
   document.getElementById('payDate').value = todayISO();
-  setSection1Locked(false); // boshlang'ich: tahrirlash ochiq, Hisoblash aktiv, O'zgartirish o'chiq
+  document.getElementById('weekendRule').addEventListener('change', updateEndDatePreview);
+  document.getElementById('endDate').addEventListener('change', updateEndDatePreview);
+  updateEndDatePreview();
+  setSection1Locked(false);
   recalculate();
 });
 </script>

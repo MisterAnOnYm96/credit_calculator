@@ -249,7 +249,6 @@
         <div>
           <label>To'lov sanasi</label>
           <input type="date" id="payDate">
-          <p class="muted" id="payDateHint" style="margin:4px 0 0 0;display:none"></p>
         </div>
         <div>
           <label>To'lov turi</label>
@@ -360,12 +359,12 @@ const toISO = d => {
   const x = new Date(d);
   return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
 };
-/* DD.MM.YY formati */
+/* DD.MM.YYYY formati */
 const toDisplayDate = iso => {
   if(!iso) return '';
   const [y, m, d] = iso.split('-');
   if(!y || !m || !d) return iso;
-  return `${d}.${m}.${y.slice(-2)}`;
+  return `${d}.${m}.${y}`;
 };
 
 function daysInYear(date){
@@ -435,7 +434,7 @@ function updateFirstPaymentPreview(){
   const raw = new Date(inp.value);
   const adjusted = adjustByWeekendRule(raw, rule);
   const changed = raw.getTime() !== adjusted.getTime();
-  hint.textContent = changed ? `Qoida bo'yicha: ${toISO(adjusted)}` : '';
+  hint.textContent = changed ? `Qoida bo'yicha: ${toDisplayDate(toISO(adjusted))}` : '';
 }
 
 /* ===================== HOLAT ===================== */
@@ -514,31 +513,20 @@ function syncDownFromPercent(){
 }
 
 /* ===================== TO'LOV SANASI CHEKLOVI ===================== */
-/* Eng oxirgi kiritilgan to'lov sanasidan keyingi minimal sana */
 function getMinAllowedPayDate(){
   if(payments.length === 0) return null;
-  // payments tartiblanmagan bo'lishi mumkin — eng kattasini olamiz
-  const maxDate = payments.reduce((mx, p) => p.date > mx ? p.date : mx, payments[0].date);
-  return maxDate;
+  return payments.reduce((mx, p) => p.date > mx ? p.date : mx, payments[0].date);
 }
 
 function updatePayDateConstraint(){
   const minDate = getMinAllowedPayDate();
   const payDateInp = document.getElementById('payDate');
-  const hint = document.getElementById('payDateHint');
-
   if(minDate){
-    // minimal ruxsat etilgan sana = eng oxirgi to'lovdan keyingi kun
     const next = new Date(minDate);
     next.setDate(next.getDate() + 1);
-    const minISO = toISO(next);
-    payDateInp.min = minISO;
-    hint.style.display = 'block';
-    hint.textContent = `Eng erta ruxsat etilgan sana: ${toDisplayDate(minISO)}`;
+    payDateInp.min = toISO(next);
   } else {
     payDateInp.removeAttribute('min');
-    hint.style.display = 'none';
-    hint.textContent = '';
   }
 }
 
@@ -584,7 +572,6 @@ function addPayment(){
   const date = document.getElementById('payDate').value;
   if(!date){ alert('Sana kiriting'); return; }
 
-  // Sana cheklovi tekshiruvi
   const minDate = getMinAllowedPayDate();
   if(minDate){
     const next = new Date(minDate);
@@ -624,7 +611,6 @@ function removePayment(i){ payments.splice(i,1); updatePayDateConstraint(); reca
 function renderPayments(){
   const tb = document.getElementById('payBody');
   tb.innerHTML = '';
-  // Teskari tartib: eng yangi yuqorida
   const sorted = [...payments].sort((a,b)=> new Date(b.date)-new Date(a.date));
   sorted.forEach((p)=>{
     const originalIdx = payments.indexOf(p);
@@ -840,7 +826,7 @@ function buildRealSchedule(P){
 /* ===================== RENDER ===================== */
 function recalculate(){
   const P = getParams();
-  document.getElementById('todayLabel').textContent = document.getElementById('todayDate').value;
+  document.getElementById('todayLabel').textContent = toDisplayDate(document.getElementById('todayDate').value);
 
   const base = buildBaseSchedule(P);
   const real = buildRealSchedule(P);

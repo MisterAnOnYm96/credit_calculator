@@ -30,8 +30,6 @@
 
   .head-actions { display: flex; gap: 8px; align-items: center; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-
-  /* 1-bo'lim: ikkinchi qator (4 ta element) */
   .grid-row2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
 
   label { display: block; font-size: 13px; margin-bottom: 4px; color: #374151; font-weight: 600; }
@@ -57,20 +55,28 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .bank-select { min-width: 180px; padding: 9px 10px; }
 
-  /* ====== 2-BO'LIM: KOMPAKT QATOR ====== */
+  /* ====== 2-BO'LIM: TO'LIQ QATOR, KATAKLAR 1-BO'LIM BILAN BIR XIL ====== */
   .pay-row {
     display: grid;
-    grid-template-columns: 130px 120px 130px 130px 120px 110px 140px; /* sana, tur, jami, asosiy, foiz, jarima, tugma */
-    gap: 8px;
+    grid-template-columns: repeat(7, 1fr);  /* 7 ta teng ustun */
+    gap: 12px;
     align-items: end;
   }
-  .pay-row label { font-size: 11px; margin-bottom: 2px; }
-  .pay-row input, .pay-row select {
-    padding: 5px 8px;
-    font-size: 12.5px;
-    border-radius: 6px;
+  .pay-row input,
+  .pay-row select {
+    padding: 8px 10px;
+    font-size: 14px;
+    border-radius: 8px;
+    height: 38px;            /* 1-bo'lim bilan bir xil balandlik */
   }
-  .pay-row .btn-success { padding: 6px 8px; font-size: 12px; width: 100%; }
+  .pay-row .btn-success {
+    padding: 8px 10px;
+    font-size: 14px;
+    height: 38px;
+    width: 100%;
+    white-space: nowrap;
+  }
+  .pay-row label { font-size: 13px; margin-bottom: 4px; }
 
   .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .data-table th, .data-table td {
@@ -198,7 +204,6 @@
         </div>
       </div>
 
-      <!-- 2-qator: Birinchi to'lov sanasi, To'lov turi, Hisoblash turi, Dam olish qoidasi -->
       <div class="grid-row2" id="section1b">
         <div>
           <label>Birinchi to'lov sanasi</label>
@@ -241,7 +246,7 @@
       </h2>
     </div>
     <div class="card-body">
-      <!-- Kompakt qator -->
+      <!-- To'liq qator: 7 ta teng ustun -->
       <div class="pay-row">
         <div>
           <label>To'lov sanasi</label>
@@ -477,13 +482,11 @@ function calculateAndLock(){
 }
 function enableEdit(){ setSection1Locked(false); }
 
-/* ===================== KREDIT SUMMASI (Uy narxi - Boshlang'ich) ===================== */
+/* ===================== KREDIT SUMMASI ===================== */
 function updateLoanAmount(){
   const price = parseMoney(document.getElementById('housePrice').value);
   const down = parseMoney(document.getElementById('downAmount').value);
-  const loan = Math.max(0, price - down);
-  const inp = document.getElementById('loanAmount');
-  inp.value = fmt(loan);
+  document.getElementById('loanAmount').value = fmt(Math.max(0, price - down));
 }
 
 /* ===================== BOSHLANG'ICH TO'LOV SYNC ===================== */
@@ -509,7 +512,6 @@ document.getElementById('startDate').value = todayISO();
 document.getElementById('todayDate').value = todayISO();
 document.getElementById('payDate').value = todayISO();
 
-/* To'lov turi bo'yicha 4 ta katakni boshqarish */
 function togglePayKind(){
   const k = document.getElementById('payKind').value;
   const totalInp = document.getElementById('payTotal');
@@ -525,7 +527,7 @@ function togglePayKind(){
     princInp.value = '0.00';
     intInp.value = '0.00';
     penInp.value = '0.00';
-  } else { // split
+  } else {
     totalInp.disabled = true;
     princInp.disabled = false;
     intInp.disabled = false;
@@ -535,7 +537,6 @@ function togglePayKind(){
   }
 }
 
-/* Ulushlar tanlanganda Jami = Asosiy qarz + Foiz + Jarima */
 function updateSplitTotal(){
   const p = parseMoney(document.getElementById('payPrincipal').value);
   const i = parseMoney(document.getElementById('payInterest').value);
@@ -612,8 +613,7 @@ function updateMasterToggleVisualOnly(){
 function interestBetween(balance, fromDate, toDate, mode, annualRate){
   if(mode === 'monthly'){
     const days = daysBetween(fromDate, toDate);
-    const months = days / 30;
-    return balance * (annualRate/100) / 12 * months;
+    return balance * (annualRate/100) / 12 * (days / 30);
   } else {
     const days = daysBetween(fromDate, toDate);
     const yearDays = daysInYear(fromDate);

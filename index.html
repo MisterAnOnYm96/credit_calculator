@@ -14,6 +14,7 @@
     gap: 12px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; margin-bottom: 14px;
   }
   .card-head h2 { margin: 0; color: #1e3a8a; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  .head-right { display: flex; align-items: center; gap: 10px; }
 
   .toggle-btn {
     width: 26px; height: 26px; min-width: 26px;
@@ -39,6 +40,8 @@
     background: #f3f4f6; color: #6b7280; cursor: not-allowed;
     pointer-events: none;
   }
+  input:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+
   button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; transition: .15s; }
   .btn-primary { background: #2563eb; color: #fff; }
   .btn-primary:hover { background: #1d4ed8; }
@@ -65,10 +68,12 @@
   .data-table td:first-child, .data-table th:first-child { text-align: left; }
   .data-table td.center, .data-table th.center { text-align: center; }
 
+  /* ====== MASTER TOGGLE: ROUNDED SQUARE ====== */
   .master-toggle {
-    width: 28px; height: 28px; min-width: 28px;
+    width: 30px; height: 30px; min-width: 30px;
     display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 50%; font-size: 14px; font-weight: 800;
+    border-radius: 8px;              /* rounded square */
+    font-size: 14px; font-weight: 800;
     padding: 0; line-height: 1; border: 2px solid transparent; transition: .15s;
   }
   .master-toggle.empty { background: #e5e7eb; color: #9ca3af; cursor: not-allowed; border-color: #d1d5db; }
@@ -77,11 +82,13 @@
   .master-toggle.confirmed { background: #d1fae5; color: #047857; border-color: #047857; }
   .master-toggle.confirmed:hover { background: #a7f3d0; }
 
+  /* ====== ROW X: ROUNDED SQUARE ====== */
   .row-x {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 22px; height: 22px; border-radius: 50%;
+    width: 26px; height: 26px;
+    border-radius: 8px;              /* rounded square */
     background: #fee2e2; color: #dc2626;
-    font-size: 11px; font-weight: 800; padding: 0; line-height: 1;
+    font-size: 12px; font-weight: 800; padding: 0; line-height: 1;
     border: 1.5px solid #dc2626; cursor: pointer;
   }
   .row-x:hover { background: #fecaca; }
@@ -215,31 +222,31 @@
     <div class="card-body">
       <div class="grid">
         <div>
-          <label>Amaldagi sana</label>
-          <input type="date" id="todayDate">
-        </div>
-        <div>
           <label>To'lov sanasi</label>
           <input type="date" id="payDate">
         </div>
         <div>
           <label>To'lov turi</label>
           <select id="payKind" onchange="togglePayKind()">
-            <option value="total">Umumiy summa</option>
-            <option value="split">Asosiy qarz + foiz</option>
+            <option value="total">Jami</option>
+            <option value="split">Ulushlar</option>
           </select>
         </div>
-        <div id="totalWrap">
-          <label>To'lov summasi</label>
+        <div>
+          <label>Jami</label>
           <input type="text" id="payTotal" value="0.00" onblur="formatMoneyInput(this)">
         </div>
-        <div id="principalWrap" style="display:none">
-          <label>Asosiy qarz ulushi</label>
-          <input type="text" id="payPrincipal" value="0.00" onblur="formatMoneyInput(this)">
+        <div>
+          <label>Asosiy qarz</label>
+          <input type="text" id="payPrincipal" value="0.00" onblur="formatMoneyInput(this)" disabled>
         </div>
-        <div id="interestWrap" style="display:none">
-          <label>Foiz ulushi</label>
-          <input type="text" id="payInterest" value="0.00" onblur="formatMoneyInput(this)">
+        <div>
+          <label>Foiz</label>
+          <input type="text" id="payInterest" value="0.00" onblur="formatMoneyInput(this)" disabled>
+        </div>
+        <div>
+          <label>Jarima</label>
+          <input type="text" id="payPenalty" value="0.00" onblur="formatMoneyInput(this)" disabled>
         </div>
         <div class="flex-end">
           <button class="btn-success" style="width:100%" onclick="addPayment()">To'lov qo'shish</button>
@@ -274,6 +281,10 @@
         <button class="toggle-btn" id="tg3" onclick="toggleCard('card3','tg3')" title="Yig'ish/ochish">−</button>
         3. To'lov grafigi (jadval)
       </h2>
+      <div class="head-right">
+        <label style="margin:0;font-size:13px;color:#374151">Amaldagi sana</label>
+        <input type="date" id="todayDate" style="width:160px;padding:6px 10px">
+      </div>
     </div>
     <div class="card-body">
       <div class="scroll">
@@ -324,7 +335,6 @@ const toISO = d => {
   return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
 };
 
-/* Yildagi kunlar soni (365 yoki 366) */
 function daysInYear(date){
   const y = date.getFullYear();
   return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
@@ -366,10 +376,7 @@ function toggleCard(cardId, btnId){
 }
 
 /* ===================== DAM OLISH QOIDASI ===================== */
-function isWeekend(d){
-  const day = d.getDay();
-  return day === 0 || day === 6;
-}
+function isWeekend(d){ const day = d.getDay(); return day === 0 || day === 6; }
 function adjustByWeekendRule(date, rule){
   if(rule === 'none') return new Date(date);
   const d = new Date(date);
@@ -378,32 +385,20 @@ function adjustByWeekendRule(date, rule){
     if(d.getDay() === 6) { d.setDate(d.getDate() - 1); return d; }
     if(d.getDay() === 0) { d.setDate(d.getDate() + 1); return d; }
   }
-  if(rule === 'before'){
-    while(isWeekend(d)) d.setDate(d.getDate() - 1);
-    return d;
-  }
-  if(rule === 'after'){
-    while(isWeekend(d)) d.setDate(d.getDate() + 1);
-    return d;
-  }
+  if(rule === 'before'){ while(isWeekend(d)) d.setDate(d.getDate() - 1); return d; }
+  if(rule === 'after'){ while(isWeekend(d)) d.setDate(d.getDate() + 1); return d; }
   return d;
 }
 
-/* Birinchi to'lov sanasi preview */
 function updateFirstPaymentPreview(){
   const rule = document.getElementById('weekendRule').value;
   const startStr = document.getElementById('startDate').value;
   const inp = document.getElementById('firstPayDate');
   const hint = document.getElementById('firstPayHint');
   if(!startStr) return;
-
   if(!inp.value){
-    const term = Math.round(parseMoney(document.getElementById('termMonths').value)) || 120;
-    const startD = new Date(startStr);
-    // Birinchi to'lov = start + 1 oy (agar foydalanuvchi kiritmasa)
-    inp.value = toISO(addMonths(startD, 1));
+    inp.value = toISO(addMonths(new Date(startStr), 1));
   }
-
   const raw = new Date(inp.value);
   const adjusted = adjustByWeekendRule(raw, rule);
   const changed = raw.getTime() !== adjusted.getTime();
@@ -432,7 +427,6 @@ function updateMasterToggle(){
   }
   renderPayments();
 }
-
 function onMasterToggle(){
   if(masterState === 'empty') return;
   if(masterState === 'armed'){ masterState = 'confirmed'; updateMasterToggle(); }
@@ -442,8 +436,7 @@ function onMasterToggle(){
 /* ===================== 1-BO'LIM BLOKLASH ===================== */
 function setSection1Locked(locked){
   isLocked = locked;
-  const s = document.getElementById('section1');
-  s.classList.toggle('locked', locked);
+  document.getElementById('section1').classList.toggle('locked', locked);
   const btnCalc = document.getElementById('btnCalc');
   const btnEdit = document.getElementById('btnEdit');
   const bankSel = document.getElementById('bankSelect');
@@ -467,16 +460,14 @@ function syncDownFromAmount(){
   formatMoneyInput(document.getElementById('downAmount'));
   const price = parseMoney(document.getElementById('housePrice').value);
   const amount = parseMoney(document.getElementById('downAmount').value);
-  const percent = price > 0 ? (amount / price * 100) : 0;
-  document.getElementById('downPercent').value = percent.toFixed(2);
+  document.getElementById('downPercent').value = (price > 0 ? (amount / price * 100) : 0).toFixed(2);
 }
 function syncDownFromPercent(){
   if(isLocked) return;
   formatPercent(document.getElementById('downPercent'), 100);
   const price = parseMoney(document.getElementById('housePrice').value);
   const percent = parseMoney(document.getElementById('downPercent').value);
-  const amount = price * percent / 100;
-  document.getElementById('downAmount').value = fmt(amount);
+  document.getElementById('downAmount').value = fmt(price * percent / 100);
 }
 
 /* ===================== UI BOG'LASH ===================== */
@@ -484,11 +475,29 @@ document.getElementById('startDate').value = todayISO();
 document.getElementById('todayDate').value = todayISO();
 document.getElementById('payDate').value = todayISO();
 
+/* To'lov turiga qarab 4 ta katakchani yoqish/o'chirish */
 function togglePayKind(){
   const k = document.getElementById('payKind').value;
-  document.getElementById('totalWrap').style.display = k==='total' ? 'block':'none';
-  document.getElementById('principalWrap').style.display = k==='split' ? 'block':'none';
-  document.getElementById('interestWrap').style.display = k==='split' ? 'block':'none';
+  const totalInp = document.getElementById('payTotal');
+  const princInp = document.getElementById('payPrincipal');
+  const intInp = document.getElementById('payInterest');
+  const penInp = document.getElementById('payPenalty');
+
+  if(k === 'total'){
+    totalInp.disabled = false;
+    princInp.disabled = true;
+    intInp.disabled = true;
+    penInp.disabled = true;
+    princInp.value = '0.00';
+    intInp.value = '0.00';
+    penInp.value = '0.00';
+  } else { // split
+    totalInp.disabled = true;
+    princInp.disabled = false;
+    intInp.disabled = false;
+    penInp.disabled = false;
+    totalInp.value = '0.00';
+  }
 }
 
 /* ===================== TO'LOV QO'SHISH ===================== */
@@ -500,18 +509,20 @@ function addPayment(){
   if(kind === 'total'){
     const total = parseMoney(document.getElementById('payTotal').value);
     if(total <= 0){ alert('Summa kiriting'); return; }
-    p = { date, kind, total, principal:0, interest:0 };
+    p = { date, kind, total, principal:0, interest:0, penalty:0 };
   } else {
     const principal = parseMoney(document.getElementById('payPrincipal').value);
     const interest = parseMoney(document.getElementById('payInterest').value);
-    if(principal + interest <= 0){ alert('Summalarni kiriting'); return; }
-    p = { date, kind, total: principal + interest, principal, interest };
+    const penalty = parseMoney(document.getElementById('payPenalty').value);
+    if(principal + interest + penalty <= 0){ alert('Summalarni kiriting'); return; }
+    p = { date, kind, total: principal + interest + penalty, principal, interest, penalty };
   }
   payments.push(p);
   payments.sort((a,b)=> new Date(a.date)-new Date(b.date));
   document.getElementById('payTotal').value = '0.00';
   document.getElementById('payPrincipal').value = '0.00';
   document.getElementById('payInterest').value = '0.00';
+  document.getElementById('payPenalty').value = '0.00';
   masterState = 'armed';
   recalculate();
 }
@@ -526,13 +537,15 @@ function renderPayments(){
     const xCell = masterState === 'confirmed'
       ? `<td class="center"><button class="row-x" onclick="removePayment(${i})" title="O'chirish">✕</button></td>`
       : `<td class="center"></td>`;
+    const kindLabel = p.kind === 'total' ? 'Jami' : 'Ulushlar';
+    const kindClass = p.kind === 'total' ? 'tag-blue' : 'tag-green';
     tr.innerHTML = `
       <td>${p.date}</td>
-      <td><span class="tag ${p.kind==='total'?'tag-blue':'tag-green'}">${p.kind==='total'?'Umumiy':'Bo\'lingan'}</span></td>
+      <td><span class="tag ${kindClass}">${kindLabel}</span></td>
       <td>${fmt(p.total)}</td>
       <td>${fmt(p.principal)}</td>
       <td>${fmt(p.interest)}</td>
-      <td class="center">—</td>
+      <td class="center">${fmt(p.penalty)}</td>
       ${xCell}`;
     tb.appendChild(tr);
   });
@@ -552,17 +565,13 @@ function updateMasterToggleVisualOnly(){
   }
 }
 
-/* ===================== FOIZ HISOBLASH (kunlik/oylik) ===================== */
+/* ===================== FOIZ HISOBLASH ===================== */
 function interestBetween(balance, fromDate, toDate, mode, annualRate){
   if(mode === 'monthly'){
-    // Har oy uchun standart 1/12
-    // Ikki sana orasida nechta to'liq oy bo'lsa, shuncha marta olinadi (soddaroq: 1 oy = 1/12 yillik)
     const days = daysBetween(fromDate, toDate);
-    // Oylik: oyiga balance * rate/12. Kunlar proporsiyasi bilan
-    const months = days / 30; // taxminiy
+    const months = days / 30;
     return balance * (annualRate/100) / 12 * months;
   } else {
-    // Kunlik: yillik foiz / yildagi kunlar * kunlar soni
     const days = daysBetween(fromDate, toDate);
     const yearDays = daysInYear(fromDate);
     return balance * (annualRate/100) * days / yearDays;
@@ -594,20 +603,18 @@ function getParams(){
            startDate, firstPayDate, weekendRule, penaltyRate, overdueRate, today };
 }
 
-/* Har oy uchun to'lov sanasini birinchi to'lov sanasidan boshlab hisoblash */
 function paymentDates(P){
   const dates = [];
-  const rule = P.weekendRule;
   for(let i=0;i<P.term;i++){
     let d = addMonths(P.firstPayDate, i);
-    d = adjustByWeekendRule(d, rule);
+    d = adjustByWeekendRule(d, P.weekendRule);
     dates.push(d);
   }
   return dates;
 }
 
 function buildBaseSchedule(P){
-  const { loan, rate, term, payType, startDate, firstPayDate, calcMode } = P;
+  const { loan, rate, term, payType, startDate, calcMode } = P;
   const sch = [];
   if(term <= 0 || loan <= 0) return sch;
 
@@ -615,19 +622,14 @@ function buildBaseSchedule(P){
   const monthlyRate = rate / 100 / 12;
 
   if(payType === 'annuity'){
-    // Annuitet koeffitsiyenti standart oylik formula bo'yicha
     const ann = monthlyRate === 0 ? loan/term : loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -term));
     let balance = loan;
     let prevDate = startDate;
-
     for(let i=0;i<term;i++){
       const date = dates[i];
       let interest;
-      if(calcMode === 'daily'){
-        interest = interestBetween(balance, prevDate, date, 'daily', rate);
-      } else {
-        interest = balance * monthlyRate;
-      }
+      if(calcMode === 'daily'){ interest = interestBetween(balance, prevDate, date, 'daily', rate); }
+      else { interest = balance * monthlyRate; }
       let principal = ann - interest;
       if(i === term - 1) principal = balance;
       if(principal < 0) principal = 0;
@@ -636,19 +638,14 @@ function buildBaseSchedule(P){
       prevDate = date;
     }
   } else {
-    // Differensial
     let balance = loan;
     const principalFixed = loan / term;
     let prevDate = startDate;
-
     for(let i=0;i<term;i++){
       const date = dates[i];
       let interest;
-      if(calcMode === 'daily'){
-        interest = interestBetween(balance, prevDate, date, 'daily', rate);
-      } else {
-        interest = balance * monthlyRate;
-      }
+      if(calcMode === 'daily'){ interest = interestBetween(balance, prevDate, date, 'daily', rate); }
+      else { interest = balance * monthlyRate; }
       let principal = i === term - 1 ? balance : principalFixed;
       balance = Math.max(0, balance - principal);
       sch.push({ n:i+1, date, payment: principal + interest, principal, interest, balance });
@@ -682,11 +679,8 @@ function buildRealSchedule(P){
     const inPeriod = payQueue.filter(p => new Date(p.date) > periodStart && new Date(p.date) <= periodEnd);
 
     let plannedInterest;
-    if(calcMode === 'daily'){
-      plannedInterest = interestBetween(balance, periodStart, periodEnd, 'daily', rate);
-    } else {
-      plannedInterest = balance * monthlyRate;
-    }
+    if(calcMode === 'daily'){ plannedInterest = interestBetween(balance, periodStart, periodEnd, 'daily', rate); }
+    else { plannedInterest = balance * monthlyRate; }
 
     let plannedPrincipal;
     if(payType === 'annuity'){
@@ -703,16 +697,14 @@ function buildRealSchedule(P){
       if(p.kind === 'split'){
         paidPrincipal += p.principal;
         paidInterest += p.interest;
+        paidPenalty += (p.penalty || 0);
         balance = Math.max(0, balance - p.principal);
+        penaltyDebt = Math.max(0, penaltyDebt - (p.penalty || 0));
       } else {
         const upto = new Date(p.date);
         let accrued;
-        if(calcMode === 'daily'){
-          accrued = interestBetween(balance, periodStart, upto, 'daily', rate);
-        } else {
-          const days = daysBetween(periodStart, upto);
-          accrued = balance * monthlyRate * (days / 30);
-        }
+        if(calcMode === 'daily'){ accrued = interestBetween(balance, periodStart, upto, 'daily', rate); }
+        else { const days = daysBetween(periodStart, upto); accrued = balance * monthlyRate * (days/30); }
         const payInt = Math.min(remaining, accrued);
         remaining -= payInt;
         paidInterest += payInt;
@@ -837,8 +829,12 @@ window.addEventListener('load', () => {
     document.getElementById('firstPayDate').value = '';
     updateFirstPaymentPreview();
   });
+  document.getElementById('todayDate').addEventListener('change', () => {
+    if(document.getElementById('section1').classList.contains('locked')) recalculate();
+  });
   updateFirstPaymentPreview();
   setSection1Locked(false);
+  togglePayKind();
   recalculate();
   updateMasterToggle();
 });

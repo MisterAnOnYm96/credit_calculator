@@ -49,7 +49,6 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .bank-select { min-width: 180px; padding: 9px 10px; }
 
-  /* ====== JADVALLAR ====== */
   .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .data-table th, .data-table td {
     padding: 8px 10px;
@@ -60,47 +59,30 @@
   }
   .data-table th:last-child, .data-table td:last-child { border-right: none; }
   .data-table th {
-    background: #f3f4f6;
-    text-align: center;
-    font-weight: 700;
+    background: #f3f4f6; text-align: center; font-weight: 700;
     border-bottom: 2px solid #d1d5db;
   }
   .data-table td:first-child, .data-table th:first-child { text-align: left; }
   .data-table td.center, .data-table th.center { text-align: center; }
 
-  /* ====== DINIY (master) TOGGLE TUGMA ====== */
   .master-toggle {
     width: 28px; height: 28px; min-width: 28px;
     display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-    font-size: 14px; font-weight: 800;
-    padding: 0; line-height: 1;
-    border: 2px solid transparent;
-    transition: .15s;
+    border-radius: 50%; font-size: 14px; font-weight: 800;
+    padding: 0; line-height: 1; border: 2px solid transparent; transition: .15s;
   }
-  /* Holatlar */
-  .master-toggle.empty {
-    background: #e5e7eb; color: #9ca3af; cursor: not-allowed;
-    border-color: #d1d5db;
-  }
-  .master-toggle.armed {
-    background: #fee2e2; color: #dc2626; border-color: #dc2626;
-  }
+  .master-toggle.empty { background: #e5e7eb; color: #9ca3af; cursor: not-allowed; border-color: #d1d5db; }
+  .master-toggle.armed { background: #fee2e2; color: #dc2626; border-color: #dc2626; }
   .master-toggle.armed:hover { background: #fecaca; }
-  .master-toggle.confirmed {
-    background: #d1fae5; color: #047857; border-color: #047857;
-  }
+  .master-toggle.confirmed { background: #d1fae5; color: #047857; border-color: #047857; }
   .master-toggle.confirmed:hover { background: #a7f3d0; }
 
-  /* Qatorlardagi ✕ */
   .row-x {
     display: inline-flex; align-items: center; justify-content: center;
     width: 22px; height: 22px; border-radius: 50%;
     background: #fee2e2; color: #dc2626;
-    font-size: 11px; font-weight: 800;
-    padding: 0; line-height: 1;
-    border: 1.5px solid #dc2626;
-    cursor: pointer;
+    font-size: 11px; font-weight: 800; padding: 0; line-height: 1;
+    border: 1.5px solid #dc2626; cursor: pointer;
   }
   .row-x:hover { background: #fecaca; }
 
@@ -186,12 +168,19 @@
           </select>
         </div>
         <div>
+          <label>Hisoblash turi</label>
+          <select id="calcMode">
+            <option value="daily">Kunlik hisoblanish</option>
+            <option value="monthly">Oylik hisoblanish</option>
+          </select>
+        </div>
+        <div>
           <label>Kredit berilgan sana</label>
-          <input type="date" id="startDate" onchange="updateEndDatePreview()">
+          <input type="date" id="startDate" onchange="updateFirstPaymentPreview()">
         </div>
         <div>
           <label>Dam olish qoidasi</label>
-          <select id="weekendRule">
+          <select id="weekendRule" onchange="updateFirstPaymentPreview()">
             <option value="none">Dam olish kunlarida</option>
             <option value="nearest">Eng yaqin ish kuniga</option>
             <option value="before">Oldingi ish kuniga</option>
@@ -199,9 +188,9 @@
           </select>
         </div>
         <div>
-          <label>Kreditni so'ndirish sanasi</label>
-          <input type="date" id="endDate">
-          <p class="muted" id="endDateHint" style="margin:4px 0 0 0"></p>
+          <label>Birinchi to'lov sanasi</label>
+          <input type="date" id="firstPayDate" onchange="updateFirstPaymentPreview()">
+          <p class="muted" id="firstPayHint" style="margin:4px 0 0 0"></p>
         </div>
         <div>
           <label>Jarima</label>
@@ -335,6 +324,12 @@ const toISO = d => {
   return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
 };
 
+/* Yildagi kunlar soni (365 yoki 366) */
+function daysInYear(date){
+  const y = date.getFullYear();
+  return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
+}
+
 function fmt(n) {
   if (isNaN(n)) n = 0;
   const parts = Number(n).toFixed(2).split('.');
@@ -394,70 +389,54 @@ function adjustByWeekendRule(date, rule){
   return d;
 }
 
-function updateEndDatePreview(){
+/* Birinchi to'lov sanasi preview */
+function updateFirstPaymentPreview(){
   const rule = document.getElementById('weekendRule').value;
   const startStr = document.getElementById('startDate').value;
-  const endInp = document.getElementById('endDate');
-  const hint = document.getElementById('endDateHint');
+  const inp = document.getElementById('firstPayDate');
+  const hint = document.getElementById('firstPayHint');
   if(!startStr) return;
 
-  if(!endInp.value){
+  if(!inp.value){
     const term = Math.round(parseMoney(document.getElementById('termMonths').value)) || 120;
     const startD = new Date(startStr);
-    const calcEnd = addMonths(startD, term);
-    endInp.value = toISO(calcEnd);
+    // Birinchi to'lov = start + 1 oy (agar foydalanuvchi kiritmasa)
+    inp.value = toISO(addMonths(startD, 1));
   }
 
-  const rawEnd = new Date(endInp.value);
-  const adjusted = adjustByWeekendRule(rawEnd, rule);
-  const changed = rawEnd.getTime() !== adjusted.getTime();
-  hint.textContent = changed ? `Qoida bo'yicha tuzatilgan: ${toISO(adjusted)}` : '';
+  const raw = new Date(inp.value);
+  const adjusted = adjustByWeekendRule(raw, rule);
+  const changed = raw.getTime() !== adjusted.getTime();
+  hint.textContent = changed ? `Qoida bo'yicha: ${toISO(adjusted)}` : '';
 }
 
 /* ===================== HOLAT ===================== */
 let payments = [];
 let chartRef = null;
 let isLocked = false;
-let masterState = 'empty'; // 'empty' | 'armed' | 'confirmed'
+let masterState = 'empty';
 
-/* ===================== MASTER TOGGLE MANTIQI ===================== */
 function updateMasterToggle(){
   const btn = document.getElementById('masterToggle');
   btn.classList.remove('empty', 'armed', 'confirmed');
   btn.disabled = false;
-
   if(payments.length === 0){
     masterState = 'empty';
-    btn.classList.add('empty');
-    btn.textContent = '✕';
-    btn.disabled = true;
+    btn.classList.add('empty'); btn.textContent = '✕'; btn.disabled = true;
     btn.title = "To'lovlar yo'q";
   } else if(masterState === 'confirmed'){
-    btn.classList.add('confirmed');
-    btn.textContent = '✓';
-    btn.title = 'Tasdiqlangan';
+    btn.classList.add('confirmed'); btn.textContent = '✓'; btn.title = 'Tasdiqlangan';
   } else {
     masterState = 'armed';
-    btn.classList.add('armed');
-    btn.textContent = '✕';
-    btn.title = "Barchasini o'chirish";
+    btn.classList.add('armed'); btn.textContent = '✕'; btn.title = "Barchasini o'chirish";
   }
-
-  // Qatorlar render qilish (✕ larni ko'rsatish/yashirish uchun)
   renderPayments();
 }
 
 function onMasterToggle(){
   if(masterState === 'empty') return;
-  if(masterState === 'armed'){
-    // ✕ → ✓ : barcha qatorlarda ✕ ni ko'rsatish
-    masterState = 'confirmed';
-    updateMasterToggle();
-  } else if(masterState === 'confirmed'){
-    // ✓ → ✕ : barcha qatorlardan ✕ ni olib tashlash
-    masterState = 'armed';
-    updateMasterToggle();
-  }
+  if(masterState === 'armed'){ masterState = 'confirmed'; updateMasterToggle(); }
+  else if(masterState === 'confirmed'){ masterState = 'armed'; updateMasterToggle(); }
 }
 
 /* ===================== 1-BO'LIM BLOKLASH ===================== */
@@ -465,28 +444,18 @@ function setSection1Locked(locked){
   isLocked = locked;
   const s = document.getElementById('section1');
   s.classList.toggle('locked', locked);
-
   const btnCalc = document.getElementById('btnCalc');
   const btnEdit = document.getElementById('btnEdit');
   const bankSel = document.getElementById('bankSelect');
-
   if(locked){
-    btnCalc.disabled = true;
-    btnEdit.disabled = false;
-    bankSel.disabled = true;
+    btnCalc.disabled = true; btnEdit.disabled = false; bankSel.disabled = true;
   } else {
-    btnCalc.disabled = false;
-    btnEdit.disabled = true;
-    bankSel.disabled = false;
+    btnCalc.disabled = false; btnEdit.disabled = true; bankSel.disabled = false;
   }
 }
-
 function calculateAndLock(){
   if(isLocked) return;
-  if(!document.getElementById('bankSelect').value){
-    alert('Iltimos, bankni tanlang');
-    return;
-  }
+  if(!document.getElementById('bankSelect').value){ alert('Iltimos, bankni tanlang'); return; }
   recalculate();
   setSection1Locked(true);
 }
@@ -543,10 +512,9 @@ function addPayment(){
   document.getElementById('payTotal').value = '0.00';
   document.getElementById('payPrincipal').value = '0.00';
   document.getElementById('payInterest').value = '0.00';
-  masterState = 'armed'; // yangi to'lov qo'shilganda yana ✕ holatiga qaytadi
+  masterState = 'armed';
   recalculate();
 }
-
 function clearPayments(){ payments = []; masterState = 'empty'; recalculate(); }
 function removePayment(i){ payments.splice(i,1); recalculate(); }
 
@@ -555,7 +523,6 @@ function renderPayments(){
   tb.innerHTML = '';
   payments.forEach((p,i)=>{
     const tr = document.createElement('tr');
-    // Qatorlarda ✕ faqat masterState === 'confirmed' bo'lganda
     const xCell = masterState === 'confirmed'
       ? `<td class="center"><button class="row-x" onclick="removePayment(${i})" title="O'chirish">✕</button></td>`
       : `<td class="center"></td>`;
@@ -569,29 +536,36 @@ function renderPayments(){
       ${xCell}`;
     tb.appendChild(tr);
   });
-  // Master tugma holatini yangilash
   updateMasterToggleVisualOnly();
 }
-
-/* Faqat vizual qismini yangilash (qayta render qilmasdan) */
 function updateMasterToggleVisualOnly(){
   const btn = document.getElementById('masterToggle');
-  btn.classList.remove('empty', 'armed', 'confirmed');
+  btn.classList.remove('empty','armed','confirmed');
   btn.disabled = false;
-
   if(payments.length === 0){
-    btn.classList.add('empty');
-    btn.textContent = '✕';
-    btn.disabled = true;
+    btn.classList.add('empty'); btn.textContent = '✕'; btn.disabled = true;
     btn.title = "To'lovlar yo'q";
   } else if(masterState === 'confirmed'){
-    btn.classList.add('confirmed');
-    btn.textContent = '✓';
-    btn.title = 'Tasdiqlangan';
+    btn.classList.add('confirmed'); btn.textContent = '✓'; btn.title = 'Tasdiqlangan';
   } else {
-    btn.classList.add('armed');
-    btn.textContent = '✕';
-    btn.title = "Barchasini o'chirish";
+    btn.classList.add('armed'); btn.textContent = '✕'; btn.title = "Barchasini o'chirish";
+  }
+}
+
+/* ===================== FOIZ HISOBLASH (kunlik/oylik) ===================== */
+function interestBetween(balance, fromDate, toDate, mode, annualRate){
+  if(mode === 'monthly'){
+    // Har oy uchun standart 1/12
+    // Ikki sana orasida nechta to'liq oy bo'lsa, shuncha marta olinadi (soddaroq: 1 oy = 1/12 yillik)
+    const days = daysBetween(fromDate, toDate);
+    // Oylik: oyiga balance * rate/12. Kunlar proporsiyasi bilan
+    const months = days / 30; // taxminiy
+    return balance * (annualRate/100) / 12 * months;
+  } else {
+    // Kunlik: yillik foiz / yildagi kunlar * kunlar soni
+    const days = daysBetween(fromDate, toDate);
+    const yearDays = daysInYear(fromDate);
+    return balance * (annualRate/100) * days / yearDays;
   }
 }
 
@@ -603,6 +577,7 @@ function getParams(){
   const rate = parseMoney(document.getElementById('rate').value);
   const term = Math.round(parseMoney(document.getElementById('termMonths').value));
   const payType = document.getElementById('payType').value;
+  const calcMode = document.getElementById('calcMode').value;
   const startDate = new Date(document.getElementById('startDate').value);
   const penaltyRate = parseMoney(document.getElementById('penaltyRate').value);
   const overdueRate = parseMoney(document.getElementById('overdueRate').value);
@@ -611,73 +586,108 @@ function getParams(){
   const bankSel = document.getElementById('bankSelect');
   const bankName = bankSel.value ? (bankSel.selectedOptions[0]?.textContent || '—') : '—';
   const weekendRule = document.getElementById('weekendRule').value;
+  const firstPayInp = document.getElementById('firstPayDate');
+  let firstPayDate = firstPayInp.value ? new Date(firstPayInp.value) : addMonths(startDate, 1);
+  firstPayDate = adjustByWeekendRule(firstPayDate, weekendRule);
 
-  const endInp = document.getElementById('endDate');
-  let endDate = endInp.value ? new Date(endInp.value) : addMonths(startDate, term);
-  endDate = adjustByWeekendRule(endDate, weekendRule);
+  return { contractNo, bankName, housePrice, down: downAmount, loan, rate, term, payType, calcMode,
+           startDate, firstPayDate, weekendRule, penaltyRate, overdueRate, today };
+}
 
-  return { contractNo, bankName, housePrice, down: downAmount, loan, rate, term, payType,
-           startDate, endDate, weekendRule, penaltyRate, overdueRate, today };
+/* Har oy uchun to'lov sanasini birinchi to'lov sanasidan boshlab hisoblash */
+function paymentDates(P){
+  const dates = [];
+  const rule = P.weekendRule;
+  for(let i=0;i<P.term;i++){
+    let d = addMonths(P.firstPayDate, i);
+    d = adjustByWeekendRule(d, rule);
+    dates.push(d);
+  }
+  return dates;
 }
 
 function buildBaseSchedule(P){
-  const { loan, rate, term, payType, startDate } = P;
-  const monthlyRate = rate / 100 / 12;
+  const { loan, rate, term, payType, startDate, firstPayDate, calcMode } = P;
   const sch = [];
   if(term <= 0 || loan <= 0) return sch;
+
+  const dates = paymentDates(P);
+  const monthlyRate = rate / 100 / 12;
+
   if(payType === 'annuity'){
-    let balance = loan;
+    // Annuitet koeffitsiyenti standart oylik formula bo'yicha
     const ann = monthlyRate === 0 ? loan/term : loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -term));
-    for(let i=1;i<=term;i++){
-      const date = addMonths(startDate, i);
-      const interest = balance * monthlyRate;
+    let balance = loan;
+    let prevDate = startDate;
+
+    for(let i=0;i<term;i++){
+      const date = dates[i];
+      let interest;
+      if(calcMode === 'daily'){
+        interest = interestBetween(balance, prevDate, date, 'daily', rate);
+      } else {
+        interest = balance * monthlyRate;
+      }
       let principal = ann - interest;
-      if(i === term) principal = balance;
+      if(i === term - 1) principal = balance;
+      if(principal < 0) principal = 0;
       balance = Math.max(0, balance - principal);
-      sch.push({ n:i, date, payment: principal + interest, principal, interest, balance });
+      sch.push({ n:i+1, date, payment: principal + interest, principal, interest, balance });
+      prevDate = date;
     }
   } else {
+    // Differensial
     let balance = loan;
     const principalFixed = loan / term;
-    for(let i=1;i<=term;i++){
-      const date = addMonths(startDate, i);
-      const interest = balance * monthlyRate;
-      const principal = i === term ? balance : principalFixed;
+    let prevDate = startDate;
+
+    for(let i=0;i<term;i++){
+      const date = dates[i];
+      let interest;
+      if(calcMode === 'daily'){
+        interest = interestBetween(balance, prevDate, date, 'daily', rate);
+      } else {
+        interest = balance * monthlyRate;
+      }
+      let principal = i === term - 1 ? balance : principalFixed;
       balance = Math.max(0, balance - principal);
-      sch.push({ n:i, date, payment: principal + interest, principal, interest, balance });
+      sch.push({ n:i+1, date, payment: principal + interest, principal, interest, balance });
+      prevDate = date;
     }
   }
   return sch;
 }
 
 function buildRealSchedule(P){
-  const { loan, rate, term, payType, startDate, penaltyRate, today } = P;
+  const { loan, rate, term, payType, startDate, firstPayDate, calcMode, penaltyRate, today } = P;
   const monthlyRate = rate / 100 / 12;
   if(term <= 0 || loan <= 0) return { rows: [], totalInterest:0, totalPrincipal:0, totalPenalty:0, balance:0 };
 
   const payQueue = [...payments].sort((a,b)=> new Date(a.date)-new Date(b.date));
+  const dates = paymentDates(P);
   let balance = loan;
   let rows = [];
   let totalInterest = 0, totalPrincipal = 0, totalPenalty = 0;
   let penaltyDebt = 0;
-  let lastDate = startDate;
-  let i = 1;
+  let prevDate = startDate;
   const monthlyPrincipal = loan / term;
-
-  const interestForPeriod = (bal, from, to) => {
-    const days = daysBetween(from, to);
-    return bal * (rate/100) * (days/365);
-  };
 
   const maxIter = Math.max(term * 2, 24);
   let iter = 0;
   while(balance > 0.01 && iter < maxIter){
     iter++;
-    const periodEnd = addMonths(startDate, i);
-    const periodStart = lastDate;
+    const i = iter;
+    const periodEnd = (i-1 < dates.length) ? dates[i-1] : addMonths(dates[dates.length-1] || firstPayDate, i - dates.length);
+    const periodStart = prevDate;
     const inPeriod = payQueue.filter(p => new Date(p.date) > periodStart && new Date(p.date) <= periodEnd);
 
-    let plannedInterest = balance * monthlyRate;
+    let plannedInterest;
+    if(calcMode === 'daily'){
+      plannedInterest = interestBetween(balance, periodStart, periodEnd, 'daily', rate);
+    } else {
+      plannedInterest = balance * monthlyRate;
+    }
+
     let plannedPrincipal;
     if(payType === 'annuity'){
       const ann = monthlyRate === 0 ? loan/term : loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -term));
@@ -696,7 +706,13 @@ function buildRealSchedule(P){
         balance = Math.max(0, balance - p.principal);
       } else {
         const upto = new Date(p.date);
-        const accrued = interestForPeriod(balance, periodStart, upto);
+        let accrued;
+        if(calcMode === 'daily'){
+          accrued = interestBetween(balance, periodStart, upto, 'daily', rate);
+        } else {
+          const days = daysBetween(periodStart, upto);
+          accrued = balance * monthlyRate * (days / 30);
+        }
         const payInt = Math.min(remaining, accrued);
         remaining -= payInt;
         paidInterest += payInt;
@@ -729,8 +745,7 @@ function buildRealSchedule(P){
     });
     totalInterest += plannedInterest;
     totalPrincipal += plannedPrincipal;
-    lastDate = periodEnd;
-    i++;
+    prevDate = periodEnd;
     if(balance <= 0.01) break;
     if(i > term + 600) break;
   }
@@ -776,7 +791,8 @@ function recalculate(){
     <div class="stat ok"><div class="label">Qolgan asosiy qarz</div><div class="value">${fmt(remaining)}</div></div>
     <div class="stat warn"><div class="label">Hisoblangan jarima/penya</div><div class="value">${fmt(totalPenalty)}</div></div>
     <div class="stat"><div class="label">Grafik bo'yicha jami foiz</div><div class="value">${fmt(real.totalInterest)}</div></div>
-    <div class="stat"><div class="label">So'ndirish sanasi</div><div class="value" style="font-size:15px">${toISO(P.endDate)}</div></div>
+    <div class="stat"><div class="label">Hisoblash turi</div><div class="value" style="font-size:14px">${P.calcMode === 'daily' ? 'Kunlik' : 'Oylik'}</div></div>
+    <div class="stat"><div class="label">Birinchi to'lov</div><div class="value" style="font-size:15px">${toISO(P.firstPayDate)}</div></div>
     <div class="stat"><div class="label">To'lovlar soni</div><div class="value">${payments.length}</div></div>
   `;
 
@@ -815,9 +831,13 @@ window.addEventListener('load', () => {
   document.getElementById('startDate').value = todayISO();
   document.getElementById('todayDate').value = todayISO();
   document.getElementById('payDate').value = todayISO();
-  document.getElementById('weekendRule').addEventListener('change', updateEndDatePreview);
-  document.getElementById('endDate').addEventListener('change', updateEndDatePreview);
-  updateEndDatePreview();
+  document.getElementById('weekendRule').addEventListener('change', updateFirstPaymentPreview);
+  document.getElementById('firstPayDate').addEventListener('change', updateFirstPaymentPreview);
+  document.getElementById('startDate').addEventListener('change', () => {
+    document.getElementById('firstPayDate').value = '';
+    updateFirstPaymentPreview();
+  });
+  updateFirstPaymentPreview();
   setSection1Locked(false);
   recalculate();
   updateMasterToggle();

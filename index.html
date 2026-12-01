@@ -55,10 +55,9 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .bank-select { min-width: 180px; padding: 9px 10px; }
 
-  /* ====== 2-BO'LIM: TO'LIQ QATOR, KATAKLAR 1-BO'LIM BILAN BIR XIL ====== */
   .pay-row {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);  /* 7 ta teng ustun */
+    grid-template-columns: repeat(7, 1fr);
     gap: 12px;
     align-items: end;
   }
@@ -67,7 +66,7 @@
     padding: 8px 10px;
     font-size: 14px;
     border-radius: 8px;
-    height: 38px;            /* 1-bo'lim bilan bir xil balandlik */
+    height: 38px;
   }
   .pay-row .btn-success {
     padding: 8px 10px;
@@ -246,11 +245,11 @@
       </h2>
     </div>
     <div class="card-body">
-      <!-- To'liq qator: 7 ta teng ustun -->
       <div class="pay-row">
         <div>
           <label>To'lov sanasi</label>
           <input type="date" id="payDate">
+          <p class="muted" id="payDateHint" style="margin:4px 0 0 0;display:none"></p>
         </div>
         <div>
           <label>To'lov turi</label>
@@ -360,6 +359,13 @@ const addMonths = (d, m) => { const x = new Date(d); const day = x.getDate(); x.
 const toISO = d => {
   const x = new Date(d);
   return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
+};
+/* DD.MM.YY formati */
+const toDisplayDate = iso => {
+  if(!iso) return '';
+  const [y, m, d] = iso.split('-');
+  if(!y || !m || !d) return iso;
+  return `${d}.${m}.${y.slice(-2)}`;
 };
 
 function daysInYear(date){
@@ -507,6 +513,35 @@ function syncDownFromPercent(){
   updateLoanAmount();
 }
 
+/* ===================== TO'LOV SANASI CHEKLOVI ===================== */
+/* Eng oxirgi kiritilgan to'lov sanasidan keyingi minimal sana */
+function getMinAllowedPayDate(){
+  if(payments.length === 0) return null;
+  // payments tartiblanmagan bo'lishi mumkin — eng kattasini olamiz
+  const maxDate = payments.reduce((mx, p) => p.date > mx ? p.date : mx, payments[0].date);
+  return maxDate;
+}
+
+function updatePayDateConstraint(){
+  const minDate = getMinAllowedPayDate();
+  const payDateInp = document.getElementById('payDate');
+  const hint = document.getElementById('payDateHint');
+
+  if(minDate){
+    // minimal ruxsat etilgan sana = eng oxirgi to'lovdan keyingi kun
+    const next = new Date(minDate);
+    next.setDate(next.getDate() + 1);
+    const minISO = toISO(next);
+    payDateInp.min = minISO;
+    hint.style.display = 'block';
+    hint.textContent = `Eng erta ruxsat etilgan sana: ${toDisplayDate(minISO)}`;
+  } else {
+    payDateInp.removeAttribute('min');
+    hint.style.display = 'none';
+    hint.textContent = '';
+  }
+}
+
 /* ===================== UI BOG'LASH ===================== */
 document.getElementById('startDate').value = todayISO();
 document.getElementById('todayDate').value = todayISO();
@@ -548,6 +583,18 @@ function updateSplitTotal(){
 function addPayment(){
   const date = document.getElementById('payDate').value;
   if(!date){ alert('Sana kiriting'); return; }
+
+  // Sana cheklovi tekshiruvi
+  const minDate = getMinAllowedPayDate();
+  if(minDate){
+    const next = new Date(minDate);
+    next.setDate(next.getDate() + 1);
+    if(new Date(date) < next){
+      alert(`Sana ${toDisplayDate(minDate)} dan keyin bo'lishi kerak (${toDisplayDate(toISO(next))} yoki undan keyin).`);
+      return;
+    }
+  }
+
   const kind = document.getElementById('payKind').value;
   let p;
   if(kind === 'total'){
@@ -568,23 +615,27 @@ function addPayment(){
   document.getElementById('payInterest').value = '0.00';
   document.getElementById('payPenalty').value = '0.00';
   masterState = 'armed';
+  updatePayDateConstraint();
   recalculate();
 }
-function clearPayments(){ payments = []; masterState = 'empty'; recalculate(); }
-function removePayment(i){ payments.splice(i,1); recalculate(); }
+function clearPayments(){ payments = []; masterState = 'empty'; updatePayDateConstraint(); recalculate(); }
+function removePayment(i){ payments.splice(i,1); updatePayDateConstraint(); recalculate(); }
 
 function renderPayments(){
   const tb = document.getElementById('payBody');
   tb.innerHTML = '';
-  payments.forEach((p,i)=>{
+  // Teskari tartib: eng yangi yuqorida
+  const sorted = [...payments].sort((a,b)=> new Date(b.date)-new Date(a.date));
+  sorted.forEach((p)=>{
+    const originalIdx = payments.indexOf(p);
     const tr = document.createElement('tr');
     const xCell = masterState === 'confirmed'
-      ? `<td class="center"><button class="row-x" onclick="removePayment(${i})" title="O'chirish">✕</button></td>`
+      ? `<td class="center"><button class="row-x" onclick="removePayment(${originalIdx})" title="O'chirish">✕</button></td>`
       : `<td class="center"></td>`;
     const kindLabel = p.kind === 'total' ? 'Jami' : 'Ulushlar';
     const kindClass = p.kind === 'total' ? 'tag-blue' : 'tag-green';
     tr.innerHTML = `
-      <td>${p.date}</td>
+      <td>${toDisplayDate(p.date)}</td>
       <td><span class="tag ${kindClass}">${kindLabel}</span></td>
       <td>${fmt(p.total)}</td>
       <td>${fmt(p.principal)}</td>
@@ -802,7 +853,7 @@ function recalculate(){
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${r.n}</td>
-      <td>${toISO(r.date)}</td>
+      <td>${toDisplayDate(toISO(r.date))}</td>
       <td>${fmt(r.payment)}</td>
       <td>${fmt(r.principal)}</td>
       <td>${fmt(r.interest)}</td>
@@ -826,7 +877,7 @@ function recalculate(){
     <div class="stat warn"><div class="label">Hisoblangan jarima/penya</div><div class="value">${fmt(totalPenalty)}</div></div>
     <div class="stat"><div class="label">Grafik bo'yicha jami foiz</div><div class="value">${fmt(real.totalInterest)}</div></div>
     <div class="stat"><div class="label">Hisoblash turi</div><div class="value" style="font-size:14px">${P.calcMode === 'daily' ? 'Kunlik' : 'Oylik'}</div></div>
-    <div class="stat"><div class="label">Birinchi to'lov</div><div class="value" style="font-size:15px">${toISO(P.firstPayDate)}</div></div>
+    <div class="stat"><div class="label">Birinchi to'lov</div><div class="value" style="font-size:15px">${toDisplayDate(toISO(P.firstPayDate))}</div></div>
     <div class="stat"><div class="label">To'lovlar soni</div><div class="value">${payments.length}</div></div>
   `;
 
@@ -878,6 +929,7 @@ window.addEventListener('load', () => {
   updateLoanAmount();
   setSection1Locked(false);
   togglePayKind();
+  updatePayDateConstraint();
   recalculate();
   updateMasterToggle();
 });

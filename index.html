@@ -304,19 +304,26 @@
         </div>
         <div>
           <label>Jami</label>
-          <input type="text" id="payTotal" value="0.00" onblur="formatMoneyInput(this)">
+          <input type="text" id="payTotal" value="0.00" inputmode="decimal"
+                 oninput="formatMoneyLive(this)" onblur="formatMoneyInput(this)">
         </div>
         <div>
           <label>Asosiy qarz</label>
-          <input type="text" id="payPrincipal" value="0.00" onblur="formatMoneyInput(this); updateSplitTotal();" disabled>
+          <input type="text" id="payPrincipal" value="0.00" inputmode="decimal"
+                 oninput="formatMoneyLive(this); updateSplitTotal();"
+                 onblur="formatMoneyInput(this); updateSplitTotal();" disabled>
         </div>
         <div>
           <label>Foiz</label>
-          <input type="text" id="payInterest" value="0.00" onblur="formatMoneyInput(this); updateSplitTotal();" disabled>
+          <input type="text" id="payInterest" value="0.00" inputmode="decimal"
+                 oninput="formatMoneyLive(this); updateSplitTotal();"
+                 onblur="formatMoneyInput(this); updateSplitTotal();" disabled>
         </div>
         <div>
           <label>Jarima</label>
-          <input type="text" id="payPenalty" value="0.00" onblur="formatMoneyInput(this); updateSplitTotal();" disabled>
+          <input type="text" id="payPenalty" value="0.00" inputmode="decimal"
+                 oninput="formatMoneyLive(this); updateSplitTotal();"
+                 onblur="formatMoneyInput(this); updateSplitTotal();" disabled>
         </div>
         <div>
           <button class="btn-success" onclick="addPayment()">To'lov qo'shish</button>
@@ -450,6 +457,47 @@ function parseMoney(str) {
   return isNaN(v) ? 0 : v;
 }
 function formatMoneyInput(el) { el.value = fmt(parseMoney(el.value)); }
+
+/* Jonli formatlash: yozayotganda mingliklarga ajratadi */
+function formatMoneyLive(el) {
+  // Kursor pozitsiyasini saqlash
+  const raw = el.value;
+  const caret = el.selectionStart;
+  const digitsBeforeCaret = raw.slice(0, caret).replace(/[^\d.,]/g, '').length;
+
+  // Tozalash
+  let clean = raw.replace(/\s/g, '').replace(',', '.');
+  // Faqat raqam va bitta nuqta qoldirish
+  clean = clean.replace(/[^\d.]/g, '');
+  const firstDot = clean.indexOf('.');
+  if (firstDot !== -1) {
+    clean = clean.slice(0, firstDot + 1) + clean.slice(firstDot + 1).replace(/\./g, '');
+  }
+
+  // Butun va kasr qismlarini ajratish
+  let [intPart, decPart] = clean.split('.');
+  intPart = (intPart || '0').replace(/^0+(?=\d)/, '');
+  if (intPart === '') intPart = '0';
+
+  // Mingliklarga ajratish
+  let formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  let out = formattedInt;
+  if (decPart !== undefined) {
+    decPart = decPart.slice(0, 2); // 2 xona
+    out = formattedInt + '.' + decPart;
+  }
+
+  el.value = out;
+
+  // Kursorni taxminan joyiga qaytarish
+  let newPos = 0, count = 0;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] !== ' ') count++;
+    if (count >= digitsBeforeCaret) { newPos = i + 1; break; }
+  }
+  try { el.setSelectionRange(newPos, newPos); } catch(e) {}
+}
+
 function formatPercent(el, max) {
   let v = parseMoney(el.value);
   if (v < 0) v = 0;
@@ -799,11 +847,10 @@ function buildBaseSchedule(P){
 }
 
 /* ===================== REAL GRAFIK (to'lovlar bilan) =====================
-   FOIZ TO'LIQ QOPLANADI:
-   - Har bir davr uchun rejalashtirilgan foiz (plannedInterest) avval qoplanadi
-   - Agar to'lov yetarli bo'lmasa — qolgan foiz keyingi to'lovga o'tadi
-   - Keyin asosiy qarz qoplanadi
-   - Qolgan qism asosiy qarzdan kamayadi
+   TUZATILGAN:
+   - Har bir davr uchun plannedInterest / plannedPrincipal to'liq qoplanadi
+   - Qoldiq faqat kamaygan asosiy qarz miqdoricha kamayadi
+   - 180 oydan keyin takrorlanish yo'q: term bo'yicha to'xtaydi
    ====================================================================== */
 function buildRealSchedule(P){
   const { loan, rate, term, payType, startDate, firstPayDate, calcMode,
@@ -825,15 +872,14 @@ function buildRealSchedule(P){
     ? loan / term
     : loan * monthlyRate / (1 - Math.pow(1 + monthlyRate, -term));
 
-  const maxIter = Math.max(term * 2, 24);
+  /* Davr sanalari: term bo'yicha aniq */
+  /* Agar 1-oy sanasi 05.10.2026 bo'lsa, 180-oy sanasi 05.09.2041 bo'ladi */
   let iter = 0, payIdx = 0;
 
-  while(balance > 0.01 && iter < maxIter){
+  while(iter < term && balance > 0.01){
     iter++;
     const i = iter;
-    const periodEnd = (i - 1 < dates.length)
-      ? dates[i - 1]
-      : addMonths(dates[dates.length - 1] || firstPayDate, i - dates.length);
+    const periodEnd = dates[i - 1];        // 1..term aniq sanalar
     const periodStart = prevDate;
 
     /* --- Rejalashtirilgan foiz va asosiy qarz --- */
@@ -850,7 +896,7 @@ function buildRealSchedule(P){
     plannedPrincipal = Math.min(plannedPrincipal, balance);
     const plannedPayment = plannedPrincipal + plannedInterest;
 
-    /* --- Shu davrga tushgan to'lovlarni qayta ishlash --- */
+    /* --- To'lovlarni qayta ishlash --- */
     let paidPrincipal = 0, paidInterest = 0, paidPenalty = 0;
     let periodPenalty = 0;
     let paidTotal = 0;
@@ -858,20 +904,19 @@ function buildRealSchedule(P){
     while(payIdx < payQueue.length){
       const p = payQueue[payIdx];
       const pDate = new Date(p.date);
-      /* To'lov sanasi periodEnd ga teng yoki undan oldin bo'lsa — shu davrga */
       if(pDate > periodEnd) break;
       payIdx++;
 
       let remaining = p.total;
       const thisPaid = p.total;
 
-      /* 1) AVVAL FOIZ — rejalashtirilgan to'liq foizni qoplashga harakat qiladi */
+      /* 1) AVVAL FOIZ — rejalashtirilgan to'liq foizni qoplash */
       const remainingInterest = Math.max(0, plannedInterest - paidInterest);
       const payInt = Math.min(remaining, remainingInterest);
       remaining -= payInt;
       paidInterest += payInt;
 
-      /* 2) KEYIN ASOSIY QARZ */
+      /* 2) KEYIN ASOSIY QARZ — rejalashtirilgan asosiy qarzga */
       const remainingPrincipal = Math.max(0, plannedPrincipal - paidPrincipal);
       const payPrin = Math.min(remaining, remainingPrincipal, balance);
       remaining -= payPrin;
@@ -898,12 +943,10 @@ function buildRealSchedule(P){
       paidTotal += thisPaid;
     }
 
-    /* To'lovdan keyin qolgan summalar */
     const remInterest = Math.max(0, plannedInterest - paidInterest);
     const remPrincipal = Math.max(0, plannedPrincipal - paidPrincipal);
     const remPayment = remPrincipal + remInterest;
 
-    /* Holat */
     const paidSum = paidPrincipal + paidInterest + paidPenalty;
     const isOverdue = today > periodEnd && balance > 0.01;
     let status;
@@ -928,8 +971,6 @@ function buildRealSchedule(P){
     totalInterest += plannedInterest;
     totalPrincipal += plannedPrincipal;
     prevDate = periodEnd;
-    if(balance <= 0.01) break;
-    if(i > term + 600) break;
   }
 
   return { rows, totalInterest, totalPrincipal, totalPenalty, balance };

@@ -129,7 +129,12 @@
   .tag-green { background: #d1fae5; color: #047857; }
   .chart-wrap { position: relative; height: 340px; }
 
-  /* Ikki ustunli vertikal bo'linish */
+  /* Ikki ustunli vertikal bo'linish — bitta skroll konteyner ichida */
+  .split-scroll {
+    max-height: 520px;
+    overflow-y: auto;
+    border-radius: 8px;
+  }
   .split-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -147,6 +152,14 @@
     border-left: 3px solid #2563eb;
     padding-left: 8px;
   }
+  /* Skroll konteyner ichida jadval sarlavhalari yopishib tursin */
+  .split-scroll .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .split-col .data-table thead th { z-index: 1; }
+  .empty-cell { color: #9ca3af; }
 </style>
 </head>
 <body>
@@ -331,11 +344,12 @@
       </div>
     </div>
     <div class="card-body">
-      <div class="split-2">
-        <!-- CHAP: plastik grafik, "Holat" ustunisiz -->
-        <div class="split-col">
-          <h3 class="split-title">Asosiy (plastik) grafik</h3>
-          <div class="scroll">
+      <!-- Bitta umumiy skroll konteyner: ikkala jadval birga harakatlanadi -->
+      <div class="split-scroll">
+        <div class="split-2">
+          <!-- CHAP: plastik grafik, "Holat" ustunisiz -->
+          <div class="split-col">
+            <h3 class="split-title">Asosiy (plastik) grafik</h3>
             <table class="data-table" id="scheduleBaseTable">
               <thead>
                 <tr>
@@ -350,16 +364,12 @@
               <tbody id="scheduleBaseBody"></tbody>
             </table>
           </div>
-        </div>
-        <!-- O'NG: real grafik, to'lovlar bilan, "Holat" ustuni bilan -->
-        <div class="split-col">
-          <h3 class="split-title">Real grafik (to'lovlar bilan)</h3>
-          <div class="scroll">
+          <!-- O'NG: real grafik, # va Sana ustunlarisiz, To'lov bo'sh turadi -->
+          <div class="split-col">
+            <h3 class="split-title">Real grafik (to'lovlar bilan)</h3>
             <table class="data-table" id="scheduleRealTable">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Sana</th>
                   <th>To'lov</th>
                   <th>Asosiy qarz</th>
                   <th>Foiz</th>
@@ -404,7 +414,6 @@ const toISO = d => {
   const x = new Date(d);
   return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
 };
-/* DD.MM.YYYY formati */
 const toDisplayDate = iso => {
   if(!iso) return '';
   const [y, m, d] = iso.split('-');
@@ -810,7 +819,6 @@ function buildRealSchedule(P){
       : addMonths(dates[dates.length - 1] || firstPayDate, i - dates.length);
     const periodStart = prevDate;
 
-    /* --- 1) Rejalashtirilgan foiz va asosiy qarz --- */
     const plannedInterest = calcMode === 'daily'
       ? interestBetween(balance, periodStart, periodEnd, 'daily', rate)
       : balance * monthlyRate;
@@ -823,19 +831,17 @@ function buildRealSchedule(P){
     }
     plannedPrincipal = Math.min(plannedPrincipal, balance);
 
-    /* --- 2) Shu davrga tushgan to'lovlarni qayta ishlash --- */
     let paidPrincipal = 0, paidInterest = 0, paidPenalty = 0;
     let periodPenalty = 0;
 
     while(payIdx < payQueue.length){
       const p = payQueue[payIdx];
       const pDate = new Date(p.date);
-      if(pDate > periodEnd) break;              // keyingi davrga
+      if(pDate > periodEnd) break;
       payIdx++;
 
       let remaining = p.total;
 
-      /* 2a) Avval foiz (grafik sanasigacha hisoblangan) */
       const accruedInt = calcMode === 'daily'
         ? interestBetween(balance, periodStart, pDate, 'daily', rate)
         : balance * monthlyRate * (daysBetween(periodStart, pDate) / 30);
@@ -843,14 +849,11 @@ function buildRealSchedule(P){
       remaining -= payInt;
       paidInterest += payInt;
 
-      /* 2b) Keyin asosiy qarz */
       const payPrin = Math.min(remaining, balance);
       remaining -= payPrin;
       paidPrincipal += payPrin;
       balance = Math.max(0, balance - payPrin);
 
-      /* 2c) Agar to'lov sanasi grafik sanasidan kechikkan bo'lsa —
-             grafik sanasidan to'lov sanasigacha penya */
       if(pDate > periodEnd && penaltyRate > 0 && balance > 0.01){
         const overdueDays = daysBetween(periodEnd, pDate);
         const pen = balance * (penaltyRate / 100) * overdueDays;
@@ -859,7 +862,6 @@ function buildRealSchedule(P){
         totalPenalty += pen;
       }
 
-      /* 2d) Oxirida penyani to'lovdan kamaytirish */
       if(remaining > 0 && penaltyDebt > 0){
         const pp = Math.min(remaining, penaltyDebt);
         paidPenalty += pp;
@@ -868,7 +870,6 @@ function buildRealSchedule(P){
       }
     }
 
-    /* --- 3) Holatni aniqlash --- */
     const paidSum = paidPrincipal + paidInterest + paidPenalty;
     const plannedSum = plannedPrincipal + plannedInterest;
     const isOverdue = today > periodEnd && balance > 0.01;
@@ -909,7 +910,7 @@ function recalculate(){
   const base = buildBaseSchedule(P);
   const real = buildRealSchedule(P);
 
-  /* --- CHAP jadval: plastik grafik, "Holat" ustunisiz --- */
+  /* --- CHAP jadval: plastik grafik --- */
   const tbBase = document.getElementById('scheduleBaseBody');
   tbBase.innerHTML = '';
   base.forEach(r => {
@@ -924,10 +925,14 @@ function recalculate(){
     tbBase.appendChild(tr);
   });
 
-  /* --- O'NG jadval: real grafik, "Holat" ustuni bilan --- */
+  /* --- O'NG jadval: real grafik --- */
+  /* # va Sana yo'q. To'lov ustuni bo'sh turadi, to'lov qilinganda summa paydo bo'ladi */
   const tbReal = document.getElementById('scheduleRealBody');
   tbReal.innerHTML = '';
   real.rows.forEach(rr => {
+    const paidAmount = rr.paidPrincipal + rr.paidInterest + rr.paidPenalty;
+    const hasPayment = paidAmount > 0.01;
+    const paymentCell = hasPayment ? fmt(paidAmount) : '';
     const statusTag = ({
       full:     '<span class="tag tag-green">To\'liq</span>',
       partial:  '<span class="tag tag-blue">To\'liq emas</span>',
@@ -936,12 +941,10 @@ function recalculate(){
     })[rr.status] || '';
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td>${rr.n}</td>
-      <td>${toDisplayDate(toISO(rr.date))}</td>
-      <td>${fmt(rr.plannedPayment)}</td>
-      <td>${fmt(rr.paidPrincipal)}</td>
-      <td>${fmt(rr.paidInterest)}</td>
-      <td>${fmt(rr.penalty)}</td>
+      <td>${paymentCell}</td>
+      <td>${hasPayment ? fmt(rr.paidPrincipal) : ''}</td>
+      <td>${hasPayment ? fmt(rr.paidInterest) : ''}</td>
+      <td>${hasPayment ? fmt(rr.penalty) : ''}</td>
       <td>${fmt(rr.balance)}</td>
       <td class="center">${statusTag}</td>`;
     tbReal.appendChild(tr);

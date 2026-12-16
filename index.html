@@ -799,11 +799,11 @@ function buildBaseSchedule(P){
 }
 
 /* ===================== REAL GRAFIK (to'lovlar bilan) =====================
-   To'lov tartibi:
-     1) Avval foiz (grafik sanasigacha hisoblangan)
-     2) Keyin asosiy qarz
-     3) Qolgan qism keyingi oyning asosiy qarzidan kamayadi
-     4) Kechikkan to'lovlar uchun penya
+   FOIZ TO'LIQ QOPLANADI:
+   - Har bir davr uchun rejalashtirilgan foiz (plannedInterest) avval qoplanadi
+   - Agar to'lov yetarli bo'lmasa — qolgan foiz keyingi to'lovga o'tadi
+   - Keyin asosiy qarz qoplanadi
+   - Qolgan qism asosiy qarzdan kamayadi
    ====================================================================== */
 function buildRealSchedule(P){
   const { loan, rate, term, payType, startDate, firstPayDate, calcMode,
@@ -828,7 +828,6 @@ function buildRealSchedule(P){
   const maxIter = Math.max(term * 2, 24);
   let iter = 0, payIdx = 0;
 
-  /* 1-oyga to'lov sanasi grafik sanasidan OLDIN bo'lsa ham qabul qilamiz */
   while(balance > 0.01 && iter < maxIter){
     iter++;
     const i = iter;
@@ -859,24 +858,22 @@ function buildRealSchedule(P){
     while(payIdx < payQueue.length){
       const p = payQueue[payIdx];
       const pDate = new Date(p.date);
-      /* To'lov sanasi periodEnd dan keyin bo'lsa — keyingi davrga */
-      /* To'lov sanasi periodEnd ga TENG yoki undan OLDIN bo'lsa — shu davrga */
+      /* To'lov sanasi periodEnd ga teng yoki undan oldin bo'lsa — shu davrga */
       if(pDate > periodEnd) break;
       payIdx++;
 
       let remaining = p.total;
       const thisPaid = p.total;
 
-      /* 1) Avval foiz */
-      const accruedInt = calcMode === 'daily'
-        ? interestBetween(balance, periodStart, pDate, 'daily', rate)
-        : balance * monthlyRate * (daysBetween(periodStart, pDate) / 30);
-      const payInt = Math.min(remaining, accruedInt);
+      /* 1) AVVAL FOIZ — rejalashtirilgan to'liq foizni qoplashga harakat qiladi */
+      const remainingInterest = Math.max(0, plannedInterest - paidInterest);
+      const payInt = Math.min(remaining, remainingInterest);
       remaining -= payInt;
       paidInterest += payInt;
 
-      /* 2) Keyin asosiy qarz */
-      const payPrin = Math.min(remaining, balance);
+      /* 2) KEYIN ASOSIY QARZ */
+      const remainingPrincipal = Math.max(0, plannedPrincipal - paidPrincipal);
+      const payPrin = Math.min(remaining, remainingPrincipal, balance);
       remaining -= payPrin;
       paidPrincipal += payPrin;
       balance = Math.max(0, balance - payPrin);

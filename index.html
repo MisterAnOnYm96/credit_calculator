@@ -15,7 +15,6 @@
   }
   .card-head h2 { margin: 0; color: #1e3a8a; font-size: 18px; display: flex; align-items: center; gap: 10px; }
   .head-right { display: flex; align-items: center; gap: 10px; }
-
   .toggle-btn {
     width: 26px; height: 26px; min-width: 26px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -24,27 +23,20 @@
     padding: 0; line-height: 1;
   }
   .toggle-btn:hover { background: #d1d5db; }
-
   .card.collapsed .card-head { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
   .card.collapsed .card-body { display: none; }
-
   .head-actions { display: flex; gap: 8px; align-items: center; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   .grid-row2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
-
   label { display: block; font-size: 13px; margin-bottom: 4px; color: #374151; font-weight: 600; }
   input, select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
   input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
   input[type=number]::-webkit-outer-spin-button,
   input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   input[type=number] { -moz-appearance: textfield; }
-  .locked input, .locked select {
-    background: #f3f4f6; color: #6b7280; cursor: not-allowed;
-    pointer-events: none;
-  }
+  .locked input, .locked select { background: #f3f4f6; color: #6b7280; cursor: not-allowed; pointer-events: none; }
   input:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
   input[readonly].readonly-calc { background: #eff6ff; color: #1e3a8a; font-weight: 700; cursor: default; }
-
   button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; transition: .15s; }
   .btn-primary { background: #2563eb; color: #fff; }
   .btn-primary:hover { background: #1d4ed8; }
@@ -54,73 +46,40 @@
   .btn-danger:hover { background: #b91c1c; }
   button:disabled { opacity: .45; cursor: not-allowed; }
   .bank-select { min-width: 180px; padding: 9px 10px; }
-
-  .pay-row {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 12px;
-    align-items: end;
-  }
-  .pay-row input,
-  .pay-row select {
-    padding: 8px 10px;
-    font-size: 14px;
-    border-radius: 8px;
-    height: 38px;
-  }
-  .pay-row .btn-success {
-    padding: 8px 10px;
-    font-size: 14px;
-    height: 38px;
-    width: 100%;
-    white-space: nowrap;
-  }
+  .pay-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; align-items: end; }
+  .pay-row input, .pay-row select { padding: 8px 10px; font-size: 14px; border-radius: 8px; height: 38px; }
+  .pay-row .btn-success { padding: 8px 10px; font-size: 14px; height: 38px; width: 100%; white-space: nowrap; }
   .pay-row label { font-size: 13px; margin-bottom: 4px; }
-
   .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .data-table th, .data-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid #e5e7eb;
-    border-right: 1px solid #e5e7eb;
-    text-align: right;
-    vertical-align: middle;
+    padding: 8px 10px; border-bottom: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb;
+    text-align: right; vertical-align: middle;
   }
   .data-table th:last-child, .data-table td:last-child { border-right: none; }
-  .data-table th {
-    background: #f3f4f6; text-align: center; font-weight: 700;
-    border-bottom: 2px solid #d1d5db;
-  }
+  .data-table th { background: #f3f4f6; text-align: center; font-weight: 700; border-bottom: 2px solid #d1d5db; }
   .data-table td:first-child, .data-table th:first-child { text-align: left; }
   .data-table td.center, .data-table th.center { text-align: center; }
-
   .master-toggle {
-    width: 30px; height: 30px; min-width: 30px;
-    display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 8px; font-size: 14px; font-weight: 800;
-    padding: 0; line-height: 1; border: 2px solid transparent; transition: .15s;
+    width: 30px; height: 30px; min-width: 30px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; font-size: 14px; font-weight: 800; padding: 0; line-height: 1; border: 2px solid transparent; transition: .15s;
   }
   .master-toggle.empty { background: #e5e7eb; color: #9ca3af; cursor: not-allowed; border-color: #d1d5db; }
   .master-toggle.armed { background: #fee2e2; color: #dc2626; border-color: #dc2626; }
   .master-toggle.armed:hover { background: #fecaca; }
   .master-toggle.confirmed { background: #d1fae5; color: #047857; border-color: #047857; }
   .master-toggle.confirmed:hover { background: #a7f3d0; }
-
   .row-x {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; border-radius: 8px;
-    background: #fee2e2; color: #dc2626;
-    font-size: 12px; font-weight: 800; padding: 0; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px;
+    background: #fee2e2; color: #dc2626; font-size: 12px; font-weight: 800; padding: 0; line-height: 1;
     border: 1.5px solid #dc2626; cursor: pointer;
   }
   .row-x:hover { background: #fecaca; }
-
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
   .stat { background: #eff6ff; border-radius: 10px; padding: 12px; }
   .stat .label { font-size: 12px; color: #6b7280; }
   .stat .value { font-size: 18px; font-weight: 700; color: #1e3a8a; margin-top: 4px; }
   .stat.warn { background: #fef2f2; } .stat.warn .value { color: #b91c1c; }
   .stat.ok { background: #ecfdf5; } .stat.ok .value { color: #047857; }
-  .row-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
   .scroll { max-height: 420px; overflow-y: auto; border-radius: 8px; }
   .muted { color: #6b7280; font-size: 12px; }
   .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
@@ -128,50 +87,20 @@
   .tag-red { background: #fee2e2; color: #b91c1c; }
   .tag-green { background: #d1fae5; color: #047857; }
   .chart-wrap { position: relative; height: 340px; }
-
-  .split-scroll {
-    max-height: 520px;
-    overflow-y: auto;
-    border-radius: 8px;
-  }
-  .split-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-  @media (max-width: 900px) {
-    .split-2 { grid-template-columns: 1fr; }
-  }
+  .split-scroll { max-height: 520px; overflow-y: auto; border-radius: 8px; }
+  .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .split-2 { grid-template-columns: 1fr; } }
   .split-col { min-width: 0; }
   .split-title {
-    margin: 0 0 8px 0;
-    font-size: 14px;
-    color: #1e3a8a;
-    font-weight: 700;
-    border-left: 3px solid #2563eb;
-    padding-left: 8px;
+    margin: 0 0 8px 0; font-size: 14px; color: #1e3a8a; font-weight: 700;
+    border-left: 3px solid #2563eb; padding-left: 8px;
   }
-  .split-scroll .data-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
+  .split-scroll .data-table thead th { position: sticky; top: 0; z-index: 2; }
   .split-col .data-table thead th { z-index: 1; }
-
-  .split-scroll .data-table {
-    font-size: 11px;
-  }
-  .split-scroll .data-table th,
-  .split-scroll .data-table td {
-    padding: 5px 6px;
-    white-space: nowrap;
-  }
-  .split-scroll .data-table th {
-    font-size: 10.5px;
-    font-weight: 700;
-  }
+  .split-scroll .data-table { font-size: 11px; }
+  .split-scroll .data-table th, .split-scroll .data-table td { padding: 5px 6px; white-space: nowrap; }
+  .split-scroll .data-table th { font-size: 10.5px; font-weight: 700; }
   .paid-amount { color: #047857; font-weight: 700; }
-  .remaining-after { color: #b91c1c; }
   .zero-cell { color: #9ca3af; }
 </style>
 </head>
@@ -216,11 +145,11 @@
         </div>
         <div>
           <label>Uy narxi</label>
-          <input type="text" id="housePrice" value="300 000 000.00" onblur="formatMoneyInput(this); updateLoanAmount();">
+          <input type="text" id="housePrice" value="300 000 000.00" oninput="formatMoneyLive(this)" onblur="formatMoneyInput(this); updateLoanAmount();">
         </div>
         <div>
           <label>Boshlang'ich to'lov</label>
-          <input type="text" id="downAmount" value="60 000 000.00" onblur="syncDownFromAmount()">
+          <input type="text" id="downAmount" value="60 000 000.00" oninput="formatMoneyLive(this)" onblur="syncDownFromAmount()">
         </div>
         <div>
           <label>Boshlang'ich foiz</label>
@@ -232,7 +161,7 @@
         </div>
         <div>
           <label>Muddat</label>
-          <input type="text" id="termMonths" value="120" onblur="formatTerm(this)">
+          <input type="text" id="termMonths" value="180" onblur="formatTerm(this)">
         </div>
         <div>
           <label>Yillik foiz stavkasi</label>
@@ -438,12 +367,10 @@ const toDisplayDate = iso => {
   if(!y || !m || !d) return iso;
   return `${d}.${m}.${y}`;
 };
-
 function daysInYear(date){
   const y = date.getFullYear();
   return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
 }
-
 function fmt(n) {
   if (isNaN(n)) n = 0;
   const parts = Number(n).toFixed(2).split('.');
@@ -458,38 +385,30 @@ function parseMoney(str) {
 }
 function formatMoneyInput(el) { el.value = fmt(parseMoney(el.value)); }
 
-/* Jonli formatlash: yozayotganda mingliklarga ajratadi */
+/* Jonli formatlash: mingliklarga ajratadi */
 function formatMoneyLive(el) {
-  // Kursor pozitsiyasini saqlash
   const raw = el.value;
   const caret = el.selectionStart;
   const digitsBeforeCaret = raw.slice(0, caret).replace(/[^\d.,]/g, '').length;
 
-  // Tozalash
   let clean = raw.replace(/\s/g, '').replace(',', '.');
-  // Faqat raqam va bitta nuqta qoldirish
   clean = clean.replace(/[^\d.]/g, '');
   const firstDot = clean.indexOf('.');
   if (firstDot !== -1) {
     clean = clean.slice(0, firstDot + 1) + clean.slice(firstDot + 1).replace(/\./g, '');
   }
-
-  // Butun va kasr qismlarini ajratish
   let [intPart, decPart] = clean.split('.');
   intPart = (intPart || '0').replace(/^0+(?=\d)/, '');
   if (intPart === '') intPart = '0';
 
-  // Mingliklarga ajratish
   let formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   let out = formattedInt;
   if (decPart !== undefined) {
-    decPart = decPart.slice(0, 2); // 2 xona
+    decPart = decPart.slice(0, 2);
     out = formattedInt + '.' + decPart;
   }
-
   el.value = out;
 
-  // Kursorni taxminan joyiga qaytarish
   let newPos = 0, count = 0;
   for (let i = 0; i < out.length; i++) {
     if (out[i] !== ' ') count++;
@@ -606,8 +525,6 @@ function updateLoanAmount(){
   const down = parseMoney(document.getElementById('downAmount').value);
   document.getElementById('loanAmount').value = fmt(Math.max(0, price - down));
 }
-
-/* ===================== BOSHLANG'ICH TO'LOV SYNC ===================== */
 function syncDownFromAmount(){
   if(isLocked) return;
   formatMoneyInput(document.getElementById('downAmount'));
@@ -630,7 +547,6 @@ function getMinAllowedPayDate(){
   if(payments.length === 0) return null;
   return payments.reduce((mx, p) => p.date > mx ? p.date : mx, payments[0].date);
 }
-
 function updatePayDateConstraint(){
   const minDate = getMinAllowedPayDate();
   const payDateInp = document.getElementById('payDate');
@@ -672,7 +588,6 @@ function togglePayKind(){
     updateSplitTotal();
   }
 }
-
 function updateSplitTotal(){
   const p = parseMoney(document.getElementById('payPrincipal').value);
   const i = parseMoney(document.getElementById('payInterest').value);
@@ -718,7 +633,6 @@ function addPayment(){
   updatePayDateConstraint();
   recalculate();
 }
-function clearPayments(){ payments = []; masterState = 'empty'; updatePayDateConstraint(); recalculate(); }
 function removePayment(i){ payments.splice(i,1); updatePayDateConstraint(); recalculate(); }
 
 function renderPayments(){
@@ -847,14 +761,15 @@ function buildBaseSchedule(P){
 }
 
 /* ===================== REAL GRAFIK (to'lovlar bilan) =====================
-   TUZATILGAN:
-   - Har bir davr uchun plannedInterest / plannedPrincipal to'liq qoplanadi
-   - Qoldiq faqat kamaygan asosiy qarz miqdoricha kamayadi
-   - 180 oydan keyin takrorlanish yo'q: term bo'yicha to'xtaydi
+   TUZATILGAN: 
+   - Har bir oy real qoldiq (balance) bo'yicha hisoblanadi
+   - Qoldiq har oyda haqiqiy kamayadi
+   - Foiz / Asosiy qarz real qoldiqqa qarab yangilanadi
+   - To'lov: avval foiz, keyin asosiy qarz, qolgan keyingi oyga
    ====================================================================== */
 function buildRealSchedule(P){
-  const { loan, rate, term, payType, startDate, firstPayDate, calcMode,
-          penaltyRate, overdueRate, today } = P;
+  const { loan, rate, term, payType, startDate, payType: pt, calcMode,
+          penaltyRate, today } = P;
   const monthlyRate = rate / 100 / 12;
   if(term <= 0 || loan <= 0)
     return { rows: [], totalInterest:0, totalPrincipal:0, totalPenalty:0, balance:0 };
@@ -867,39 +782,36 @@ function buildRealSchedule(P){
   let totalInterest = 0, totalPrincipal = 0, totalPenalty = 0;
   let penaltyDebt = 0;
   let prevDate = startDate;
+
   const monthlyPrincipal = loan / term;
   const ann = (monthlyRate === 0)
     ? loan / term
     : loan * monthlyRate / (1 - Math.pow(1 + monthlyRate, -term));
 
-  /* Davr sanalari: term bo'yicha aniq */
-  /* Agar 1-oy sanasi 05.10.2026 bo'lsa, 180-oy sanasi 05.09.2041 bo'ladi */
-  let iter = 0, payIdx = 0;
+  let payIdx = 0;
 
-  while(iter < term && balance > 0.01){
-    iter++;
-    const i = iter;
-    const periodEnd = dates[i - 1];        // 1..term aniq sanalar
+  for(let i = 1; i <= term; i++){
+    const periodEnd = dates[i - 1];
     const periodStart = prevDate;
 
-    /* --- Rejalashtirilgan foiz va asosiy qarz --- */
+    /* 1) Rejalashtirilgan foiz — REAL qoldiqdan */
     const plannedInterest = calcMode === 'daily'
       ? interestBetween(balance, periodStart, periodEnd, 'daily', rate)
       : balance * monthlyRate;
 
+    /* 2) Rejalashtirilgan asosiy qarz — REAL qoldiq va joriy annuitetdan */
     let plannedPrincipal;
     if(payType === 'annuity'){
       plannedPrincipal = Math.max(0, ann - plannedInterest);
     } else {
-      plannedPrincipal = (i === term) ? balance : monthlyPrincipal;
+      plannedPrincipal = (i === term) ? balance : Math.min(balance, monthlyPrincipal);
     }
     plannedPrincipal = Math.min(plannedPrincipal, balance);
     const plannedPayment = plannedPrincipal + plannedInterest;
 
-    /* --- To'lovlarni qayta ishlash --- */
+    /* 3) To'lovlarni qayta ishlash */
     let paidPrincipal = 0, paidInterest = 0, paidPenalty = 0;
-    let periodPenalty = 0;
-    let paidTotal = 0;
+    let periodPenalty = 0, paidTotal = 0;
 
     while(payIdx < payQueue.length){
       const p = payQueue[payIdx];
@@ -908,22 +820,22 @@ function buildRealSchedule(P){
       payIdx++;
 
       let remaining = p.total;
-      const thisPaid = p.total;
+      paidTotal += p.total;
 
-      /* 1) AVVAL FOIZ — rejalashtirilgan to'liq foizni qoplash */
-      const remainingInterest = Math.max(0, plannedInterest - paidInterest);
-      const payInt = Math.min(remaining, remainingInterest);
+      /* FOIZ */
+      const needInterest = Math.max(0, plannedInterest - paidInterest);
+      const payInt = Math.min(remaining, needInterest);
       remaining -= payInt;
       paidInterest += payInt;
 
-      /* 2) KEYIN ASOSIY QARZ — rejalashtirilgan asosiy qarzga */
-      const remainingPrincipal = Math.max(0, plannedPrincipal - paidPrincipal);
-      const payPrin = Math.min(remaining, remainingPrincipal, balance);
+      /* ASOSIY QARZ */
+      const needPrincipal = Math.max(0, plannedPrincipal - paidPrincipal);
+      const payPrin = Math.min(remaining, needPrincipal, balance);
       remaining -= payPrin;
       paidPrincipal += payPrin;
       balance = Math.max(0, balance - payPrin);
 
-      /* 3) Kechikkan to'lov uchun penya */
+      /* PENYA (kechikkan) */
       if(pDate > periodEnd && penaltyRate > 0 && balance > 0.01){
         const overdueDays = daysBetween(periodEnd, pDate);
         const pen = balance * (penaltyRate / 100) * overdueDays;
@@ -931,16 +843,11 @@ function buildRealSchedule(P){
         penaltyDebt += pen;
         totalPenalty += pen;
       }
-
-      /* 4) Qolgan qism penyaga */
       if(remaining > 0 && penaltyDebt > 0){
         const pp = Math.min(remaining, penaltyDebt);
         paidPenalty += pp;
         penaltyDebt -= pp;
-        remaining -= pp;
       }
-
-      paidTotal += thisPaid;
     }
 
     const remInterest = Math.max(0, plannedInterest - paidInterest);
@@ -971,6 +878,7 @@ function buildRealSchedule(P){
     totalInterest += plannedInterest;
     totalPrincipal += plannedPrincipal;
     prevDate = periodEnd;
+    if(balance <= 0.01) break;
   }
 
   return { rows, totalInterest, totalPrincipal, totalPenalty, balance };
@@ -985,7 +893,7 @@ function recalculate(){
   const base = buildBaseSchedule(P);
   const real = buildRealSchedule(P);
 
-  /* --- CHAP jadval --- */
+  /* CHAP */
   const tbBase = document.getElementById('scheduleBaseBody');
   tbBase.innerHTML = '';
   base.forEach(r => {
@@ -1000,34 +908,26 @@ function recalculate(){
     tbBase.appendChild(tr);
   });
 
-  /* --- O'NG jadval --- */
+  /* O'NG */
   const tbReal = document.getElementById('scheduleRealBody');
   tbReal.innerHTML = '';
   real.rows.forEach(rr => {
     const paidAmount = rr.paidTotal;
     const hasPayment = paidAmount > 0.01;
 
-    const remPay = rr.remPayment;
-    const remPrin = rr.remPrincipal;
-    const remInt = rr.remInterest;
-
     let paidCell;
-    if(!hasPayment){
-      paidCell = '';
-    } else if(rr.status === 'full'){
-      paidCell = `<span class="zero-cell">0.00</span>`;
-    } else {
-      paidCell = `<span class="paid-amount">${fmt(paidAmount)}</span>`;
-    }
+    if(!hasPayment) paidCell = '';
+    else if(rr.status === 'full') paidCell = `<span class="zero-cell">0.00</span>`;
+    else paidCell = `<span class="paid-amount">${fmt(paidAmount)}</span>`;
 
     const payCell = hasPayment
-      ? (remPay <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(remPay))
+      ? (rr.remPayment <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(rr.remPayment))
       : fmt(rr.plannedPayment);
     const prinCell = hasPayment
-      ? (remPrin <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(remPrin))
+      ? (rr.remPrincipal <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(rr.remPrincipal))
       : fmt(rr.plannedPrincipal);
     const intCell = hasPayment
-      ? (remInt <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(remInt))
+      ? (rr.remInterest <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(rr.remInterest))
       : fmt(rr.plannedInterest);
 
     const penCell = (hasPayment && rr.penalty > 0.01) ? fmt(rr.penalty) : '';
@@ -1051,7 +951,7 @@ function recalculate(){
     tbReal.appendChild(tr);
   });
 
-  /* --- Summary --- */
+  /* SUMMARY */
   const totalPaid = payments.reduce((s,p)=>s+p.total,0);
   const remaining = real.balance;
   const totalPenalty = real.totalPenalty;

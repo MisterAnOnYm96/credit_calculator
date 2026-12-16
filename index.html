@@ -128,6 +128,25 @@
   .tag-red { background: #fee2e2; color: #b91c1c; }
   .tag-green { background: #d1fae5; color: #047857; }
   .chart-wrap { position: relative; height: 340px; }
+
+  /* Ikki ustunli vertikal bo'linish */
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .split-2 { grid-template-columns: 1fr; }
+  }
+  .split-col { min-width: 0; }
+  .split-title {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    color: #1e3a8a;
+    font-weight: 700;
+    border-left: 3px solid #2563eb;
+    padding-left: 8px;
+  }
 </style>
 </head>
 <body>
@@ -312,21 +331,47 @@
       </div>
     </div>
     <div class="card-body">
-      <div class="scroll">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Sana</th>
-              <th>To'lov</th>
-              <th>Asosiy qarz</th>
-              <th>Foiz</th>
-              <th>Qoldiq</th>
-              <th class="center">Holat</th>
-            </tr>
-          </thead>
-          <tbody id="scheduleBody"></tbody>
-        </table>
+      <div class="split-2">
+        <!-- CHAP: plastik grafik, "Holat" ustunisiz -->
+        <div class="split-col">
+          <h3 class="split-title">Asosiy (plastik) grafik</h3>
+          <div class="scroll">
+            <table class="data-table" id="scheduleBaseTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Sana</th>
+                  <th>To'lov</th>
+                  <th>Asosiy qarz</th>
+                  <th>Foiz</th>
+                  <th>Qoldiq</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBaseBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- O'NG: real grafik, to'lovlar bilan, "Holat" ustuni bilan -->
+        <div class="split-col">
+          <h3 class="split-title">Real grafik (to'lovlar bilan)</h3>
+          <div class="scroll">
+            <table class="data-table" id="scheduleRealTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Sana</th>
+                  <th>To'lov</th>
+                  <th>Asosiy qarz</th>
+                  <th>Foiz</th>
+                  <th>Penya</th>
+                  <th>Qoldiq</th>
+                  <th class="center">Holat</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleRealBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -648,11 +693,10 @@ function updateMasterToggleVisualOnly(){
 
 /* ===================== FOIZ HISOBLASH ===================== */
 function interestBetween(balance, fromDate, toDate, mode, annualRate){
+  const days = daysBetween(fromDate, toDate);
   if(mode === 'monthly'){
-    const days = daysBetween(fromDate, toDate);
     return balance * (annualRate/100) / 12 * (days / 30);
   } else {
-    const days = daysBetween(fromDate, toDate);
     const yearDays = daysInYear(fromDate);
     return balance * (annualRate/100) * days / yearDays;
   }
@@ -734,108 +778,141 @@ function buildBaseSchedule(P){
   return sch;
 }
 
+/* ===================== REAL GRAFIK (to'lovlar bilan) ===================== */
 function buildRealSchedule(P){
-  const { loan, rate, term, payType, startDate, firstPayDate, calcMode, penaltyRate, today } = P;
+  const { loan, rate, term, payType, startDate, firstPayDate, calcMode,
+          penaltyRate, overdueRate, today } = P;
   const monthlyRate = rate / 100 / 12;
-  if(term <= 0 || loan <= 0) return { rows: [], totalInterest:0, totalPrincipal:0, totalPenalty:0, balance:0 };
+  if(term <= 0 || loan <= 0)
+    return { rows: [], totalInterest:0, totalPrincipal:0, totalPenalty:0, balance:0 };
 
-  const payQueue = [...payments].sort((a,b)=> new Date(a.date)-new Date(b.date));
+  const payQueue = [...payments].sort((a,b)=> new Date(a.date) - new Date(b.date));
   const dates = paymentDates(P);
+
   let balance = loan;
-  let rows = [];
+  const rows = [];
   let totalInterest = 0, totalPrincipal = 0, totalPenalty = 0;
   let penaltyDebt = 0;
   let prevDate = startDate;
   const monthlyPrincipal = loan / term;
+  const ann = (monthlyRate === 0)
+    ? loan / term
+    : loan * monthlyRate / (1 - Math.pow(1 + monthlyRate, -term));
 
   const maxIter = Math.max(term * 2, 24);
-  let iter = 0;
+  let iter = 0, payIdx = 0;
+
   while(balance > 0.01 && iter < maxIter){
     iter++;
     const i = iter;
-    const periodEnd = (i-1 < dates.length) ? dates[i-1] : addMonths(dates[dates.length-1] || firstPayDate, i - dates.length);
+    const periodEnd = (i - 1 < dates.length)
+      ? dates[i - 1]
+      : addMonths(dates[dates.length - 1] || firstPayDate, i - dates.length);
     const periodStart = prevDate;
-    const inPeriod = payQueue.filter(p => new Date(p.date) > periodStart && new Date(p.date) <= periodEnd);
 
-    let plannedInterest = calcMode === 'daily'
+    /* --- 1) Rejalashtirilgan foiz va asosiy qarz --- */
+    const plannedInterest = calcMode === 'daily'
       ? interestBetween(balance, periodStart, periodEnd, 'daily', rate)
       : balance * monthlyRate;
 
     let plannedPrincipal;
     if(payType === 'annuity'){
-      const ann = monthlyRate === 0 ? loan/term : loan * monthlyRate / (1 - Math.pow(1+monthlyRate, -term));
       plannedPrincipal = Math.max(0, ann - plannedInterest);
     } else {
-      plannedPrincipal = i === term ? balance : monthlyPrincipal;
+      plannedPrincipal = (i === term) ? balance : monthlyPrincipal;
     }
     plannedPrincipal = Math.min(plannedPrincipal, balance);
 
+    /* --- 2) Shu davrga tushgan to'lovlarni qayta ishlash --- */
     let paidPrincipal = 0, paidInterest = 0, paidPenalty = 0;
-    for(const p of inPeriod){
+    let periodPenalty = 0;
+
+    while(payIdx < payQueue.length){
+      const p = payQueue[payIdx];
+      const pDate = new Date(p.date);
+      if(pDate > periodEnd) break;              // keyingi davrga
+      payIdx++;
+
       let remaining = p.total;
-      if(p.kind === 'split'){
-        paidPrincipal += p.principal;
-        paidInterest += p.interest;
-        paidPenalty += (p.penalty || 0);
-        balance = Math.max(0, balance - p.principal);
-        penaltyDebt = Math.max(0, penaltyDebt - (p.penalty || 0));
-      } else {
-        const upto = new Date(p.date);
-        let accrued = calcMode === 'daily'
-          ? interestBetween(balance, periodStart, upto, 'daily', rate)
-          : balance * monthlyRate * (daysBetween(periodStart, upto) / 30);
-        const payInt = Math.min(remaining, accrued);
-        remaining -= payInt;
-        paidInterest += payInt;
-        const payPrin = Math.min(remaining, balance);
-        balance = Math.max(0, balance - payPrin);
-        paidPrincipal += payPrin;
-        remaining -= payPrin;
-        if(remaining > 0 && penaltyDebt > 0){
-          const pp = Math.min(remaining, penaltyDebt);
-          paidPenalty += pp; penaltyDebt -= pp;
-        }
+
+      /* 2a) Avval foiz (grafik sanasigacha hisoblangan) */
+      const accruedInt = calcMode === 'daily'
+        ? interestBetween(balance, periodStart, pDate, 'daily', rate)
+        : balance * monthlyRate * (daysBetween(periodStart, pDate) / 30);
+      const payInt = Math.min(remaining, accruedInt);
+      remaining -= payInt;
+      paidInterest += payInt;
+
+      /* 2b) Keyin asosiy qarz */
+      const payPrin = Math.min(remaining, balance);
+      remaining -= payPrin;
+      paidPrincipal += payPrin;
+      balance = Math.max(0, balance - payPrin);
+
+      /* 2c) Agar to'lov sanasi grafik sanasidan kechikkan bo'lsa —
+             grafik sanasidan to'lov sanasigacha penya */
+      if(pDate > periodEnd && penaltyRate > 0 && balance > 0.01){
+        const overdueDays = daysBetween(periodEnd, pDate);
+        const pen = balance * (penaltyRate / 100) * overdueDays;
+        periodPenalty += pen;
+        penaltyDebt += pen;
+        totalPenalty += pen;
+      }
+
+      /* 2d) Oxirida penyani to'lovdan kamaytirish */
+      if(remaining > 0 && penaltyDebt > 0){
+        const pp = Math.min(remaining, penaltyDebt);
+        paidPenalty += pp;
+        penaltyDebt -= pp;
+        remaining -= pp;
       }
     }
 
+    /* --- 3) Holatni aniqlash --- */
+    const paidSum = paidPrincipal + paidInterest + paidPenalty;
+    const plannedSum = plannedPrincipal + plannedInterest;
     const isOverdue = today > periodEnd && balance > 0.01;
-    let penalty = 0;
-    if(isOverdue && penaltyRate > 0){
-      const overdueDays = daysBetween(periodEnd, today);
-      penalty = balance * (penaltyRate/100) * overdueDays;
-      penaltyDebt += penalty;
-      totalPenalty += penalty;
+    let status;
+    if(paidSum <= 0.01){
+      status = isOverdue ? 'overdue' : 'pending';
+    } else if(paidSum + 0.01 >= plannedSum){
+      status = 'full';
+    } else {
+      status = 'partial';
     }
 
     rows.push({
       n: i, date: periodEnd,
-      plannedPayment: plannedPrincipal + plannedInterest,
+      plannedPayment: plannedSum,
       plannedPrincipal, plannedInterest,
       paidPrincipal, paidInterest, paidPenalty,
-      penalty, balance, overdue: isOverdue, today
+      penalty: periodPenalty,
+      balance, overdue: isOverdue, status
     });
+
     totalInterest += plannedInterest;
     totalPrincipal += plannedPrincipal;
     prevDate = periodEnd;
     if(balance <= 0.01) break;
     if(i > term + 600) break;
   }
+
   return { rows, totalInterest, totalPrincipal, totalPenalty, balance };
 }
 
 /* ===================== RENDER ===================== */
 function recalculate(){
   const P = getParams();
-  document.getElementById('todayLabel').textContent = toDisplayDate(document.getElementById('todayDate').value);
+  document.getElementById('todayLabel').textContent =
+    toDisplayDate(document.getElementById('todayDate').value);
 
   const base = buildBaseSchedule(P);
   const real = buildRealSchedule(P);
 
-  const tb = document.getElementById('scheduleBody');
-  tb.innerHTML = '';
-  base.forEach((r, idx) => {
-    const rr = real.rows[idx];
-    const isPaid = rr && rr.paidPrincipal + rr.paidInterest > 0;
+  /* --- CHAP jadval: plastik grafik, "Holat" ustunisiz --- */
+  const tbBase = document.getElementById('scheduleBaseBody');
+  tbBase.innerHTML = '';
+  base.forEach(r => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${r.n}</td>
@@ -843,17 +920,39 @@ function recalculate(){
       <td>${fmt(r.payment)}</td>
       <td>${fmt(r.principal)}</td>
       <td>${fmt(r.interest)}</td>
-      <td>${fmt(r.balance)}</td>
-      <td class="center">${isPaid ? '<span class="tag tag-green">To\'langan</span>' : (rr && rr.overdue ? '<span class="tag tag-red">Muddati o\'tgan</span>' : '<span class="tag tag-blue">Kutilmoqda</span>')}</td>`;
-    tb.appendChild(tr);
+      <td>${fmt(r.balance)}</td>`;
+    tbBase.appendChild(tr);
   });
 
+  /* --- O'NG jadval: real grafik, "Holat" ustuni bilan --- */
+  const tbReal = document.getElementById('scheduleRealBody');
+  tbReal.innerHTML = '';
+  real.rows.forEach(rr => {
+    const statusTag = ({
+      full:     '<span class="tag tag-green">To\'liq</span>',
+      partial:  '<span class="tag tag-blue">To\'liq emas</span>',
+      overdue:  '<span class="tag tag-red">Muddati o\'tgan</span>',
+      pending:  '<span class="tag tag-blue">Kutilmoqda</span>'
+    })[rr.status] || '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${rr.n}</td>
+      <td>${toDisplayDate(toISO(rr.date))}</td>
+      <td>${fmt(rr.plannedPayment)}</td>
+      <td>${fmt(rr.paidPrincipal)}</td>
+      <td>${fmt(rr.paidInterest)}</td>
+      <td>${fmt(rr.penalty)}</td>
+      <td>${fmt(rr.balance)}</td>
+      <td class="center">${statusTag}</td>`;
+    tbReal.appendChild(tr);
+  });
+
+  /* --- Summary --- */
   const totalPaid = payments.reduce((s,p)=>s+p.total,0);
   const remaining = real.balance;
   const totalPenalty = real.totalPenalty;
 
-  const summary = document.getElementById('summary');
-  summary.innerHTML = `
+  document.getElementById('summary').innerHTML = `
     <div class="stat"><div class="label">Bank</div><div class="value" style="font-size:15px">${P.bankName}</div></div>
     <div class="stat"><div class="label">Shartnoma raqami</div><div class="value" style="font-size:15px">${P.contractNo}</div></div>
     <div class="stat"><div class="label">Kredit summasi</div><div class="value">${fmt(P.loan)}</div></div>

@@ -157,7 +157,23 @@
     z-index: 2;
   }
   .split-col .data-table thead th { z-index: 1; }
+
+  /* Grafik jadvallar uchun kichraytirilgan shrift */
+  .split-scroll .data-table {
+    font-size: 11px;
+  }
+  .split-scroll .data-table th,
+  .split-scroll .data-table td {
+    padding: 5px 6px;
+    white-space: nowrap;
+  }
+  .split-scroll .data-table th {
+    font-size: 10.5px;
+    font-weight: 700;
+  }
   .paid-amount { color: #047857; font-weight: 700; }
+  .remaining-after { color: #b91c1c; }
+  .zero-cell { color: #9ca3af; }
 </style>
 </head>
 <body>
@@ -786,11 +802,12 @@ function buildBaseSchedule(P){
 }
 
 /* ===================== REAL GRAFIK (to'lovlar bilan) =====================
-   To'lov tartibi:
-     1) Avval foiz (grafik sanasigacha hisoblangan)
-     2) Keyin asosiy qarz
-     3) Qolgan qism keyingi oyning asosiy qarzidan kamayadi
-     4) Kechikkan to'lovlar uchun penya (grafik sanasidan to'lov sanasigacha)
+   Har bir davr uchun:
+     - plannedPayment, plannedPrincipal, plannedInterest — rejalashtirilgan
+     - paidPrincipal, paidInterest — to'langan qism
+     - remPayment, remPrincipal, remInterest — to'lovdan keyin qolgan
+       (agar to'liq qoplansa 0.00)
+     - balance — faqat kamaygan asosiy qarz miqdoricha kamayadi
    ====================================================================== */
 function buildRealSchedule(P){
   const { loan, rate, term, payType, startDate, firstPayDate, calcMode,
@@ -835,6 +852,7 @@ function buildRealSchedule(P){
       plannedPrincipal = (i === term) ? balance : monthlyPrincipal;
     }
     plannedPrincipal = Math.min(plannedPrincipal, balance);
+    const plannedPayment = plannedPrincipal + plannedInterest;
 
     /* --- Shu davrga tushgan to'lovlarni qayta ishlash --- */
     let paidPrincipal = 0, paidInterest = 0, paidPenalty = 0;
@@ -850,7 +868,7 @@ function buildRealSchedule(P){
       let remaining = p.total;
       const thisPaid = p.total;
 
-      /* 1) Avval foiz */
+      /* 1) Avval foiz (grafik sanasigacha hisoblangan) */
       const accruedInt = calcMode === 'daily'
         ? interestBetween(balance, periodStart, pDate, 'daily', rate)
         : balance * monthlyRate * (daysBetween(periodStart, pDate) / 30);
@@ -884,14 +902,21 @@ function buildRealSchedule(P){
       paidTotal += thisPaid;
     }
 
+    /* --- To'lovdan keyin qolgan summalar (real grafikda ko'rsatiladi) --- */
+    /* To'lov foizni avval qoplaydi, keyin asosiy qarzni.
+       Shuning uchun qolgan foiz = max(0, plannedInterest - paidInterest)
+       va qolgan asosiy qarz = max(0, plannedPrincipal - paidPrincipal) */
+    const remInterest = Math.max(0, plannedInterest - paidInterest);
+    const remPrincipal = Math.max(0, plannedPrincipal - paidPrincipal);
+    const remPayment = remPrincipal + remInterest;
+
     /* --- Holat --- */
     const paidSum = paidPrincipal + paidInterest + paidPenalty;
-    const plannedSum = plannedPrincipal + plannedInterest;
     const isOverdue = today > periodEnd && balance > 0.01;
     let status;
     if(paidSum <= 0.01){
       status = isOverdue ? 'overdue' : 'pending';
-    } else if(paidSum + 0.01 >= plannedSum){
+    } else if(remPayment <= 0.01 && remInterest <= 0.01){
       status = 'full';
     } else {
       status = 'partial';
@@ -899,10 +924,10 @@ function buildRealSchedule(P){
 
     rows.push({
       n: i, date: periodEnd,
-      plannedPayment: plannedSum,
-      plannedPrincipal, plannedInterest,
+      plannedPayment, plannedPrincipal, plannedInterest,
       paidTotal,
       paidPrincipal, paidInterest, paidPenalty,
+      remPayment, remPrincipal, remInterest,
       penalty: periodPenalty,
       balance, overdue: isOverdue, status
     });
@@ -942,30 +967,58 @@ function recalculate(){
   });
 
   /* --- O'NG jadval: real grafik ---
-     To'lov, Asosiy qarz, Foiz — rejalashtirilgan summalar (asosiydagidek)
-     To'landi — haqiqatda to'langan summa
+     To'lov, Asosiy qarz, Foiz — to'lovdan keyin QOLGAN summalar
+     To'landi — haqiqatda to'langan summa (agar to'liq qoplansa 0.00)
+     Qoldiq — faqat kamaygan asosiy qarz miqdoricha
   */
   const tbReal = document.getElementById('scheduleRealBody');
   tbReal.innerHTML = '';
   real.rows.forEach(rr => {
     const paidAmount = rr.paidTotal;
     const hasPayment = paidAmount > 0.01;
-    const paidCell = hasPayment
-      ? `<span class="paid-amount">${fmt(paidAmount)}</span>`
-      : '';
+
+    /* To'lovdan keyin qolgan summalar */
+    const remPay = rr.remPayment;
+    const remPrin = rr.remPrincipal;
+    const remInt = rr.remInterest;
+
+    /* To'landi usti: to'langan summa. Agar hamma narsa qoplangan bo'lsa 0.00 */
+    let paidCell;
+    if(!hasPayment){
+      paidCell = '';
+    } else if(rr.status === 'full'){
+      paidCell = `<span class="zero-cell">0.00</span>`;
+    } else {
+      paidCell = `<span class="paid-amount">${fmt(paidAmount)}</span>`;
+    }
+
+    /* To'lov ustuni: qolgan to'lov (agar to'liq qoplansa 0.00) */
+    const payCell = hasPayment
+      ? (remPay <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(remPay))
+      : fmt(rr.plannedPayment);
+    const prinCell = hasPayment
+      ? (remPrin <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(remPrin))
+      : fmt(rr.plannedPrincipal);
+    const intCell = hasPayment
+      ? (remInt <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(remInt))
+      : fmt(rr.plannedInterest);
+
+    const penCell = (hasPayment && rr.penalty > 0.01) ? fmt(rr.penalty) : '';
+
     const statusTag = ({
       full:     '<span class="tag tag-green">To\'liq</span>',
       partial:  '<span class="tag tag-blue">To\'liq emas</span>',
       overdue:  '<span class="tag tag-red">Muddati o\'tgan</span>',
       pending:  '<span class="tag tag-blue">Kutilmoqda</span>'
     })[rr.status] || '';
+
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td>${fmt(rr.plannedPayment)}</td>
-      <td>${fmt(rr.plannedPrincipal)}</td>
-      <td>${fmt(rr.plannedInterest)}</td>
+      <td>${payCell}</td>
+      <td>${prinCell}</td>
+      <td>${intCell}</td>
       <td>${paidCell}</td>
-      <td>${hasPayment && rr.penalty > 0.01 ? fmt(rr.penalty) : ''}</td>
+      <td>${penCell}</td>
       <td>${fmt(rr.balance)}</td>
       <td class="center">${statusTag}</td>`;
     tbReal.appendChild(tr);

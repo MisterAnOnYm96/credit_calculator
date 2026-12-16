@@ -158,7 +158,6 @@
   }
   .split-col .data-table thead th { z-index: 1; }
 
-  /* Grafik jadvallar uchun kichraytirilgan shrift */
   .split-scroll .data-table {
     font-size: 11px;
   }
@@ -360,7 +359,6 @@
     <div class="card-body">
       <div class="split-scroll">
         <div class="split-2">
-          <!-- CHAP: plastik grafik -->
           <div class="split-col">
             <h3 class="split-title">Asosiy (plastik) grafik</h3>
             <table class="data-table" id="scheduleBaseTable">
@@ -377,7 +375,6 @@
               <tbody id="scheduleBaseBody"></tbody>
             </table>
           </div>
-          <!-- O'NG: real grafik -->
           <div class="split-col">
             <h3 class="split-title">Real grafik (to'lovlar bilan)</h3>
             <table class="data-table" id="scheduleRealTable">
@@ -802,12 +799,11 @@ function buildBaseSchedule(P){
 }
 
 /* ===================== REAL GRAFIK (to'lovlar bilan) =====================
-   Har bir davr uchun:
-     - plannedPayment, plannedPrincipal, plannedInterest — rejalashtirilgan
-     - paidPrincipal, paidInterest — to'langan qism
-     - remPayment, remPrincipal, remInterest — to'lovdan keyin qolgan
-       (agar to'liq qoplansa 0.00)
-     - balance — faqat kamaygan asosiy qarz miqdoricha kamayadi
+   To'lov tartibi:
+     1) Avval foiz (grafik sanasigacha hisoblangan)
+     2) Keyin asosiy qarz
+     3) Qolgan qism keyingi oyning asosiy qarzidan kamayadi
+     4) Kechikkan to'lovlar uchun penya
    ====================================================================== */
 function buildRealSchedule(P){
   const { loan, rate, term, payType, startDate, firstPayDate, calcMode,
@@ -832,6 +828,7 @@ function buildRealSchedule(P){
   const maxIter = Math.max(term * 2, 24);
   let iter = 0, payIdx = 0;
 
+  /* 1-oyga to'lov sanasi grafik sanasidan OLDIN bo'lsa ham qabul qilamiz */
   while(balance > 0.01 && iter < maxIter){
     iter++;
     const i = iter;
@@ -862,13 +859,15 @@ function buildRealSchedule(P){
     while(payIdx < payQueue.length){
       const p = payQueue[payIdx];
       const pDate = new Date(p.date);
+      /* To'lov sanasi periodEnd dan keyin bo'lsa — keyingi davrga */
+      /* To'lov sanasi periodEnd ga TENG yoki undan OLDIN bo'lsa — shu davrga */
       if(pDate > periodEnd) break;
       payIdx++;
 
       let remaining = p.total;
       const thisPaid = p.total;
 
-      /* 1) Avval foiz (grafik sanasigacha hisoblangan) */
+      /* 1) Avval foiz */
       const accruedInt = calcMode === 'daily'
         ? interestBetween(balance, periodStart, pDate, 'daily', rate)
         : balance * monthlyRate * (daysBetween(periodStart, pDate) / 30);
@@ -902,15 +901,12 @@ function buildRealSchedule(P){
       paidTotal += thisPaid;
     }
 
-    /* --- To'lovdan keyin qolgan summalar (real grafikda ko'rsatiladi) --- */
-    /* To'lov foizni avval qoplaydi, keyin asosiy qarzni.
-       Shuning uchun qolgan foiz = max(0, plannedInterest - paidInterest)
-       va qolgan asosiy qarz = max(0, plannedPrincipal - paidPrincipal) */
+    /* To'lovdan keyin qolgan summalar */
     const remInterest = Math.max(0, plannedInterest - paidInterest);
     const remPrincipal = Math.max(0, plannedPrincipal - paidPrincipal);
     const remPayment = remPrincipal + remInterest;
 
-    /* --- Holat --- */
+    /* Holat */
     const paidSum = paidPrincipal + paidInterest + paidPenalty;
     const isOverdue = today > periodEnd && balance > 0.01;
     let status;
@@ -951,7 +947,7 @@ function recalculate(){
   const base = buildBaseSchedule(P);
   const real = buildRealSchedule(P);
 
-  /* --- CHAP jadval: plastik grafik --- */
+  /* --- CHAP jadval --- */
   const tbBase = document.getElementById('scheduleBaseBody');
   tbBase.innerHTML = '';
   base.forEach(r => {
@@ -966,23 +962,17 @@ function recalculate(){
     tbBase.appendChild(tr);
   });
 
-  /* --- O'NG jadval: real grafik ---
-     To'lov, Asosiy qarz, Foiz — to'lovdan keyin QOLGAN summalar
-     To'landi — haqiqatda to'langan summa (agar to'liq qoplansa 0.00)
-     Qoldiq — faqat kamaygan asosiy qarz miqdoricha
-  */
+  /* --- O'NG jadval --- */
   const tbReal = document.getElementById('scheduleRealBody');
   tbReal.innerHTML = '';
   real.rows.forEach(rr => {
     const paidAmount = rr.paidTotal;
     const hasPayment = paidAmount > 0.01;
 
-    /* To'lovdan keyin qolgan summalar */
     const remPay = rr.remPayment;
     const remPrin = rr.remPrincipal;
     const remInt = rr.remInterest;
 
-    /* To'landi usti: to'langan summa. Agar hamma narsa qoplangan bo'lsa 0.00 */
     let paidCell;
     if(!hasPayment){
       paidCell = '';
@@ -992,7 +982,6 @@ function recalculate(){
       paidCell = `<span class="paid-amount">${fmt(paidAmount)}</span>`;
     }
 
-    /* To'lov ustuni: qolgan to'lov (agar to'liq qoplansa 0.00) */
     const payCell = hasPayment
       ? (remPay <= 0.01 ? '<span class="zero-cell">0.00</span>' : fmt(remPay))
       : fmt(rr.plannedPayment);
